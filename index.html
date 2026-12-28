@@ -44,11 +44,16 @@
   .mode-card h2{margin:0 0 6px; font-size:20px}
   .mode-card p{margin:0; color:var(--muted); font-size:14px}
   .card-meta{margin-top:8px; color:var(--muted); font-size:13px}
-  .spec-heading{margin:6px 0 10px; font-size:15px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em}}
+  .spec-heading{margin:6px 0 10px; font-size:15px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em}
   .mode-card .count{position:absolute; top:16px; right:16px; background:var(--teal-l); color:var(--teal-d); font-weight:700; border-radius:999px; padding:3px 10px; font-size:13px}
   .mode-card.danger .count{background:var(--red-l); color:var(--red)}
-  .theme-row{display:flex; align-items:center; gap:10px; margin-top:28px}
-  .theme-label{font-size:14px; color:var(--muted)}
+  .theme-wrap{margin-left:auto; position:relative; flex:none}
+  .theme-btn{display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:50%; border:none; background:#71afd9; box-shadow:0 0 0 1px var(--line); cursor:pointer; padding:0; transition:box-shadow .15s ease, transform .15s ease}
+  .theme-btn[data-th="pink"]{background:#ff9baa}
+  .theme-btn:hover{box-shadow:0 0 0 2px var(--ink); transform:scale(1.05)}
+  .theme-btn:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  .theme-pop{position:absolute; top:calc(100% + 8px); right:0; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 24px rgba(35,48,70,.14); padding:12px; display:flex; gap:10px; align-items:center; z-index:50}
+  .theme-pop[hidden]{display:none}
   .theme-dot{width:30px; height:30px; border-radius:50%; border:none; cursor:pointer; box-shadow:0 0 0 1px var(--line); padding:0; transition:transform .15s ease}
   .theme-dot:hover{transform:scale(1.1)}
   .theme-dot[data-th="pink"]{background:#ff9baa}
@@ -137,6 +142,13 @@
   <img class="logo" src="data:image/jpeg;base64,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" alt="Логотип: Акушерский колледж, основан в 1797 году">
   <div class="brand">AkushSPB — Экзамены<small>Тренажер для подготовки к экзамену</small></div>
   </a>
+  <div class="theme-wrap">
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Оформление" aria-expanded="false" title="Оформление" data-th="blue"></button>
+    <div class="theme-pop" id="themePop" hidden>
+      <button class="theme-dot" data-th="blue" type="button" aria-label="Голубая тема"></button>
+      <button class="theme-dot" data-th="pink" type="button" aria-label="Розовая тема"></button>
+    </div>
+  </div>
 </header>
 <main>
 
@@ -144,11 +156,6 @@
     <h1>Выбор модуля</h1>
     <p class="lead">Выберите модуль для тренировки</p>
     <div class="modes" id="moduleList"></div>
-    <div class="theme-row">
-      <span class="theme-label">Оформление:</span>
-      <button class="theme-dot" data-th="pink" type="button" aria-label="Белое с розовыми элементами"></button>
-      <button class="theme-dot" data-th="blue" type="button" aria-label="Белое с голубыми элементами"></button>
-    </div>
   </section>
 
   <section id="menu" hidden>
@@ -468,10 +475,35 @@ function pushHist(mid, rec){ const items = loadHist(mid); items.unshift(rec); sa
 
 // ---- Тема оформления ----
 const THEME_KEY = 'akushspb_theme';
+const themeBtn = document.getElementById('themeBtn');
+const themePop = document.getElementById('themePop');
 function setTheme(t){
   document.body.dataset.theme = t;
+  if(themeBtn) themeBtn.dataset.th = t;
   document.querySelectorAll('.theme-dot').forEach(d => d.classList.toggle('sel', d.dataset.th === t));
   try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+}
+if(themeBtn && themePop){
+  themeBtn.addEventListener('click', () => {
+    themePop.hidden = !themePop.hidden;
+    themeBtn.setAttribute('aria-expanded', String(!themePop.hidden));
+  });
+  themePop.addEventListener('click', () => {
+    themePop.hidden = true;
+    themeBtn.setAttribute('aria-expanded', 'false');
+  });
+  document.addEventListener('click', e => {
+    if(!themePop.hidden && !themePop.contains(e.target) && !themeBtn.contains(e.target)){
+      themePop.hidden = true;
+      themeBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && !themePop.hidden){
+      themePop.hidden = true;
+      themeBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
 }
 document.querySelectorAll('.theme-dot').forEach(d => d.addEventListener('click', () => setTheme(d.dataset.th)));
 (function(){ let t = 'blue'; try{ t = localStorage.getItem(THEME_KEY) || 'blue'; }catch(e){}
@@ -576,14 +608,14 @@ function renderHome(){
       const card = document.createElement(n ? 'button' : 'div');
       if(n) card.type = 'button'; else card.setAttribute('aria-disabled', 'true');
       card.className = 'mode-card' + (n ? '' : ' locked');
-      const label = n ? 'Модуль' : 'Скоро';
+      const label = n ? (mod.title || 'Модуль') : 'Скоро';
       card.innerHTML =
-        '<span class="badge">' + mod.icon + '<span>' + label + '</span></span>' +
+        '<span class="badge"><span>' + label + '</span></span>' +
         '<h2></h2><p></p><div class="card-meta"></div>';
-      card.querySelector('h2').textContent = mod.title;
+      card.querySelector('h2').textContent = mod.code || mod.title;
       card.querySelector('p').textContent = mod.fullName || mod.title;
       card.querySelector('.card-meta').textContent =
-        (mod.code ? mod.code + ' · ' : '') + (n ? n + ' вопросов' + (errs ? ' · ошибок: ' + errs : '') : 'Раздел готовится.');
+        n ? n + ' вопросов' + (errs ? ' · ошибок: ' + errs : '') : 'Раздел готовится.';
       if(n) card.addEventListener('click', () => { location.hash = '#/m/' + mod.id; });
       list.appendChild(card);
     });
