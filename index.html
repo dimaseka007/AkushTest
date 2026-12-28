@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AkushSPB — Экзамены</title>
+<style>
+  :root{
+    --bg:#fafbfd; --ink:#26313b; --muted:#6b7683; --line:#e6e9f0;
+    --red:#c2452d; --red-l:#fbe9e5;
+    --card:#ffffff; --radius:16px;
+  }
+  body[data-theme="blue"]{ --teal:#71afd9; --teal-d:#4a7fa5; --teal-l:#eef5fa; }
+  body[data-theme="pink"]{ --teal:#ff9baa; --teal-d:#c95f70; --teal-l:#fff1f3; }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg); color:var(--ink); font:16px/1.55 "PT Sans",Arial,sans-serif; -webkit-text-size-adjust:100%}
+  header.top{display:flex; align-items:center; gap:10px; padding:14px clamp(16px,4vw,40px); background:var(--card); border-bottom:1px solid var(--line)}
+  header.top img.logo{height:50px; width:auto; flex:none; border-radius:10px}
+  header.top .brand{font-weight:700; letter-spacing:.2px}
+  header.top .brand small{display:block; font-weight:400; color:var(--muted); font-size:13px}
+.brand-link{display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit; border-radius:10px}
+.brand-link:hover .brand{color:var(--teal-d)}
+.brand-link:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  main{max-width:820px; margin:0 auto; padding:clamp(16px,4vw,36px) clamp(14px,4vw,28px) 60px}
+  h1{font-size:clamp(26px,4.5vw,34px); line-height:1.15; margin:18px 0 8px}
+  .lead{color:var(--muted); margin:0 0 26px; max-width:60ch}
+  .modes{display:grid; gap:14px; grid-template-columns:1fr}
+.modes-foot{display:grid; gap:14px; margin-top:20px}
+  @media(min-width:680px){
+    .modes,.modes-foot{grid-template-columns:repeat(3,1fr)}
+    /* Каждая кнопка закреплена за колонкой своей карточки:
+       сброс прогресса — «Все вопросы», продолжение — «Экзамен», сброс ошибок — «Ошибки» */
+    .modes-foot .btn{grid-row:1}
+    #btnResetProg{grid-column:1}
+    #btnContinueExam{grid-column:2}
+    #btnResetErr{grid-column:3}
+  }
+  .mode-card{appearance:none; text-align:left; display:flex; flex-direction:column; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px 18px; cursor:pointer; font:inherit; color:inherit; transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; position:relative}
+  .mode-card:hover{transform:translateY(-3px); box-shadow:0 10px 24px rgba(35,48,70,.10); border-color:var(--teal)}
+  .mode-card:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  .mode-card .badge{display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin-bottom:10px}
+  .mode-card h2{margin:0 0 6px; font-size:20px}
+  .mode-card p{margin:0; color:var(--muted); font-size:14px}
+  .card-meta{margin-top:8px; color:var(--muted); font-size:13px}
+  .spec-heading{margin:6px 0 10px; font-size:15px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em}}
+  .mode-card .count{position:absolute; top:16px; right:16px; background:var(--teal-l); color:var(--teal-d); font-weight:700; border-radius:999px; padding:3px 10px; font-size:13px}
+  .mode-card.danger .count{background:var(--red-l); color:var(--red)}
+  .theme-row{display:flex; align-items:center; gap:10px; margin-top:28px}
+  .theme-label{font-size:14px; color:var(--muted)}
+  .theme-dot{width:30px; height:30px; border-radius:50%; border:none; cursor:pointer; box-shadow:0 0 0 1px var(--line); padding:0; transition:transform .15s ease}
+  .theme-dot:hover{transform:scale(1.1)}
+  .theme-dot[data-th="pink"]{background:#ff9baa}
+  .theme-dot[data-th="blue"]{background:#71afd9}
+  .theme-dot.sel{box-shadow:0 0 0 2px var(--ink)}
+  .mode-card.locked{opacity:.55; cursor:default}
+  .mode-card.locked:hover{transform:none; box-shadow:none; border-color:var(--line)}
+  .hint{color:var(--muted); font-size:13px; margin-top:22px}
+  .hint code{background:var(--teal-l); border-radius:6px; padding:1px 6px}
+
+  .quiz-head{display:flex; align-items:center; gap:12px; margin:8px 0 14px; flex-wrap:wrap}
+  .btn{appearance:none; font:inherit; font-weight:700; border:1px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:12px; padding:10px 16px; cursor:pointer; transition:background .15s ease, border-color .15s ease, transform .15s ease}
+  .btn:hover{background:var(--teal-l); border-color:var(--teal)}
+  .btn:active{transform:scale(.98)}
+  .btn:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  .btn.primary{background:var(--teal); border-color:var(--teal); color:#fff}
+  .btn.primary:hover{background:var(--teal-d)}
+  .btn.primary:disabled{opacity:.45; cursor:default; transform:none}
+  .mode-title{font-weight:700; font-size:15px; color:var(--teal-d); background:var(--teal-l); padding:6px 12px; border-radius:999px}
+  .chips{display:flex; gap:14px; margin-left:auto; font-size:14px; color:var(--muted); flex-wrap:wrap}
+  .chips b{color:var(--ink)}
+  .bar{height:8px; background:#e9edf3; border-radius:999px; overflow:hidden; margin-bottom:18px}
+  .bar i{display:block; height:100%; background:var(--teal); border-radius:999px; width:0; transition:width .35s ease}
+  .qcard{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:clamp(18px,3.5vw,28px)}
+  .qmeta{font-size:13px; color:var(--muted); display:flex; gap:10px; margin-bottom:10px}
+  .qtext{font-size:clamp(17px,2.6vw,20px); font-weight:700; line-height:1.35; margin:0 0 18px}
+  .opts{display:grid; gap:10px}
+  .opt{display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:#fbfdfc; border:1px solid var(--line);
+    border-radius:12px; padding:12px 14px; font:inherit; font-size:16px; cursor:pointer; transition:border-color .15s ease, background .15s ease, transform .1s ease}
+  .opt:hover:not(:disabled){border-color:var(--teal); background:var(--teal-l)}
+  .opt:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  .opt:disabled{cursor:default}
+  .opt .k{flex:none; width:28px; height:28px; border-radius:8px; background:var(--teal-l); color:var(--teal-d); font-weight:700;
+    display:grid; place-items:center; font-size:14px}
+  .opt.sel{border-color:var(--teal); box-shadow:0 0 0 2px var(--teal-l)}
+  .opt.good{border-color:var(--teal); background:var(--teal-l)}
+  .opt.good .k{background:var(--teal); color:#fff}
+  .opt.bad{border-color:var(--red); background:var(--red-l)}
+  .opt.bad .k{background:var(--red); color:#fff}
+  .opt.dim{opacity:.55}
+  .feedback{margin-top:16px; border-radius:12px; padding:14px 16px; font-size:15px; display:none}
+  .feedback.show{display:block; animation:pop .25s ease}
+  .feedback.ok{background:var(--teal-l); color:var(--teal-d)}
+  .feedback.bad{background:var(--red-l); color:var(--red)}
+  .feedback .fb-title{font-weight:700; margin-bottom:4px}
+  .fb-body .pair{margin-top:6px; padding-left:14px; border-left:3px solid currentColor}
+  .nav{display:flex; justify-content:flex-end; margin-top:18px}
+  @keyframes pop{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+  .qcard.enter{animation:pop .3s ease}
+
+  .rescard{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:clamp(20px,4vw,32px); text-align:center}
+  .score{font-size:56px; font-weight:700; line-height:1; margin:6px 0 4px}
+  .score.ok{color:var(--teal-d)} .score.bad{color:var(--red)}
+  .rescard p{color:var(--muted); margin:4px 0 18px}
+  .res-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+  .review-item{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:12px}
+  .review-item.wrong{border-color:#eec7be; background:#fffaf8}
+  .review-item .rmeta{font-size:13px; color:var(--muted); margin-bottom:6px; display:flex; gap:10px; flex-wrap:wrap}
+  .review-item .rq{font-weight:700; margin:0 0 10px}
+  .review-item .ropts{display:grid; gap:6px; font-size:15px}
+  .review-item .ropts span{display:flex; gap:10px; align-items:baseline}
+  .review-item .ropts b{flex:none}
+  .review-item .ropts .tag{flex:none; font-size:12px; font-weight:700; border-radius:6px; padding:1px 8px; width:max-content}
+  .tag.good{background:var(--teal-l); color:var(--teal-d)}
+  .tag.bad{background:var(--red-l); color:var(--red)}
+  .review-item .ropts .miss{color:var(--muted)}
+  .empty{background:var(--card); border:1px dashed var(--line); border-radius:var(--radius); padding:40px 20px; text-align:center; color:var(--muted)}
+  .empty h2{color:var(--ink); margin:0 0 6px; font-size:20px}
+  .res-grade{font-weight:700; font-size:18px; margin:0 0 2px; color:var(--ink)}
+  #histWrap h2{font-size:20px; margin:26px 0 12px}
+  .hist-item{display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line);
+    border-radius:var(--radius); padding:14px 16px; margin-bottom:10px; flex-wrap:wrap}
+  .hist-item .hi-main{flex:1 1 260px; min-width:0}
+  .hist-item .hi-date{font-weight:700}
+  .hist-item .hi-meta{display:flex; gap:14px; flex-wrap:wrap; color:var(--muted); font-size:14px; margin-top:3px}
+  .hist-rev{flex:none; display:inline-flex; align-items:center; gap:6px; padding:10px 14px}
+  .hist-rev svg{flex:none}
+  footer.note{color:var(--muted); font-size:12px; text-align:center; margin-top:30px}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand-link" href="#/" title="На главную">
+  <img class="logo" src="data:image/jpeg;base64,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" alt="Логотип: Акушерский колледж, основан в 1797 году">
+  <div class="brand">AkushSPB — Экзамены<small>Тренажер для подготовки к экзамену</small></div>
+  </a>
+</header>
+<main>
+
+  <section id="home">
+    <h1>Выбор модуля</h1>
+    <p class="lead">Выберите модуль для тренировки</p>
+    <div class="modes" id="moduleList"></div>
+    <div class="theme-row">
+      <span class="theme-label">Оформление:</span>
+      <button class="theme-dot" data-th="pink" type="button" aria-label="Белое с розовыми элементами"></button>
+      <button class="theme-dot" data-th="blue" type="button" aria-label="Белое с голубыми элементами"></button>
+    </div>
+  </section>
+
+  <section id="menu" hidden>
+    <div class="quiz-head">
+      <button class="btn" id="btnToHome" type="button">← На главную</button>
+      <span class="mode-title" id="menuTitle"></span>
+    </div>
+    <h1>Тренажер для подготовки к экзамену</h1>
+    <p class="lead">Три режима тренировки: разбор всех вопросов с мгновенной проверкой, имитация экзамена и работа над ошибками.</p>
+    <div class="modes">
+      <button class="mode-card" id="mAll" type="button">
+        <span class="badge"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="color:var(--teal-d)"><rect x="1" y="1" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Ответ сразу</span>
+        <span class="count" id="cntAll">0</span>
+        <h2>Все вопросы</h2>
+        <p id="allDesc"></p>
+      </button>
+      <button class="mode-card" id="mExam" type="button">
+        <span class="badge"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="color:var(--teal-d)"><circle cx="9" cy="9" r="7.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 5v4.4l3 1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="examBadge">30 минут</span></span>
+        <span class="count" id="cntExam">0</span>
+        <h2>Экзамен</h2>
+        <p id="examDesc"></p>
+      </button>
+      <button class="mode-card danger" id="mErr" type="button">
+        <span class="badge"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="color:var(--red)"><path d="M9 2l7 12.5H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="12.6" r=".9" fill="currentColor"/></svg>Работа над ошибками</span>
+        <span class="count" id="errBadge">0</span>
+        <h2>Ошибки</h2>
+        <p>Вопросы этого модуля, в которых вы ошиблись. Разбор сразу после каждого ответа.</p>
+      </button>
+    </div>
+    <div class="modes-foot">
+      <button class="btn" id="btnResetProg" type="button" hidden>Сбросить прогресс</button>
+      <button class="btn" id="btnContinueExam" type="button" hidden>Продолжить экзамен</button>
+      <button class="btn" id="btnResetErr" type="button">Сбросить ошибки</button>
+    </div>
+    <div id="histWrap" hidden>
+      <h2>История экзаменов</h2>
+      <div id="histList"></div>
+    </div>
+    <p class="hint">Клавиши <code>1–4</code> — выбор ответа, <code>Enter</code> — дальше. Ошибки каждого модуля хранятся отдельно и только в этом браузере.</p>
+  </section>
+
+<section id="quiz" hidden>
+    <div class="quiz-head">
+      <button class="btn" id="btnExit" type="button">← Назад</button>
+      <span class="mode-title" id="quizMode">Все вопросы</span>
+      <button class="btn" id="btnFinish" type="button" hidden>Завершить экзамен</button>
+      <span class="chips"><span id="chipOk">Верно: <b id="cOk">0</b></span><span id="chipBad">Ошибок: <b id="cBad">0</b></span><span>Осталось: <b id="cLeft">0</b></span><span id="chipTime" hidden>Таймер: <b id="cTime">30:00</b></span></span>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="qcard" id="qcard">
+      <div class="qmeta"><span id="qNum">Вопрос 1 из 300</span><span id="qCode"></span></div>
+      <p class="qtext" id="qText"></p>
+      <div class="opts" id="opts"></div>
+      <div class="feedback" id="fb"></div>
+      <div class="nav"><button class="btn primary" id="btnNext" type="button" disabled>Далее →</button></div>
+    </div>
+  </section>
+
+<section id="result" hidden>
+    <div class="rescard">
+      <div class="qmeta" style="justify-content:center" id="resMode"></div>
+      <div class="score" id="resScore">0%</div>
+      <p id="resGrade" class="res-grade" hidden></p>
+      <p id="resText"></p>
+      <div class="res-actions">
+        <button class="btn primary" id="btnAgain" type="button">Пройти снова</button>
+        <button class="btn" id="btnReview" type="button" hidden>Разбор ответов</button>
+        <button class="btn" id="btnMenu" type="button">← Назад</button>
+      </div>
+    </div>
+  </section>
+
+<section id="review" hidden>
+    <div class="quiz-head">
+      <button class="btn" id="btnBackRes" type="button">← К результату</button>
+      <span class="mode-title">Разбор ответов</span>
+    </div>
+    <div id="reviewList"></div>
+  </section>
+
+<section id="emptyErr" hidden>
+    <div class="empty">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="20" fill="#e3f2ed"/><path d="M15 23.5l5.5 5.5L31 17.5" fill="none" stroke="#0e7c66" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h2>Ошибок пока нет</h2>
+      <p>Пройдите «Все вопросы» или «Экзамен» — вопросы с ошибками появятся здесь автоматически.</p>
+      <div class="res-actions" style="margin-top:16px"><button class="btn primary" id="btnToMenu" type="button">← Назад</button></div>
+    </div>
+  </section><script>
+// ============================================================
+//  РЕЕСТР МОДУЛЕЙ + ЗАГРУЗЧИК ФАЙЛОВ ДАННЫХ
+//  Каждый файл из MODULE_FILES сам регистрирует свой модуль
+//  вызовом Quiz.register(). Список файлов — единственное место
+//  в этом файле, которое нужно править при добавлении модуля:
+//  залить .js в репозиторий и дописать его имя ниже.
+//  Параметры экзамена модуля (examCount, examMinutes, grading)
+//  берутся ИЗ ФАЙЛА МОДУЛЯ. Глобальные константы ниже — только
+//  запасной вариант, если параметр не указан или указан неверно.
+// ============================================================
+
+const DEFAULT_EXAM_COUNT = 60;
+const DEFAULT_EXAM_MINUTES = 60;
+const DEFAULT_GRADING = [[90, 5], [80, 4], [70, 3]];
+const ICON_DEFAULT = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"16\" height=\"16\" rx=\"4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M5 9.2l2.6 2.6L13 6.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
+
+function strOr(v, fb){ return (typeof v === 'string' && v.trim()) ? v.trim() : fb; }
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+const Quiz = {
+  _mods: {},
+  register(fullTitle, cfg) {
+    try {
+      if (typeof fullTitle !== 'string' || !fullTitle.trim()) throw new Error('не указано полное название модуля');
+      cfg = cfg || {};
+      if (typeof cfg.id !== 'string' || !cfg.id.trim()) throw new Error('не указан id модуля');
+      const id = cfg.id.trim();
+      if (this._mods[id]) throw new Error('id «' + id + '» уже занят');
+      if (!Array.isArray(cfg.questions) || !cfg.questions.length) throw new Error('пустой банк вопросов');
+      const seen = new Set();
+      cfg.questions.forEach((x, i) => {
+        const at = 'вопрос ' + (i + 1);
+        if (!x || typeof x !== 'object') throw new Error(at + ': не объект');
+        if (typeof x.question !== 'string' || !x.question.trim()) throw new Error(at + ': пустой текст вопроса');
+        if (!Array.isArray(x.options) || x.options.length !== 4 || x.options.some(o => !o || !String(o).trim())) throw new Error(at + ': должно быть ровно 4 непустых варианта');
+        if (!Number.isInteger(x.answer) || x.answer < 1 || x.answer > 4) throw new Error(at + ': answer должен быть числом 1..4');
+        if (seen.has(String(x.code))) throw new Error(at + ': повторяющийся код ' + x.code);
+        seen.add(String(x.code));
+      });
+
+      // ---- Метаданные: явные поля файла главнее разбора строки ----
+      const mCode = (fullTitle.match(/МДК\s*\d{2}\.\d{2}/) || [])[0] || '';
+      const mSpec = (strOr((/^\S+/.exec(fullTitle.trim()) || [])[0], '') || '');
+      const spec  = strOr(cfg.spec, mSpec && /^\S+$/.test(mSpec) && /\p{Lu}|\p{IsCyrillic}/u.test(mSpec) ? mSpec : '');
+      const code  = strOr(cfg.code, mCode);
+      let fullName = strOr(cfg.fullName, '');
+      if (!fullName) {
+        fullName = fullTitle.trim();
+        if (spec) fullName = fullName.replace(new RegExp('^' + escRe(spec) + '\\s+'), '');
+        if (code) fullName = fullName.replace(new RegExp('^' + escRe(code) + '\\s+'), '');
+      }
+      const title = strOr(cfg.title, fullName);
+
+      // ---- Параметры экзамена: СВОИ модуля -> стандарт ----
+      let examCount = (cfg.examCount === undefined || cfg.examCount === null) ? DEFAULT_EXAM_COUNT : cfg.examCount;
+      if (!Number.isInteger(examCount) || examCount < 1) {
+        console.warn('[Quiz] «' + id + '»: examCount="' + cfg.examCount + '" некорректен — применён стандарт ' + DEFAULT_EXAM_COUNT);
+        examCount = DEFAULT_EXAM_COUNT;
+      }
+      if (examCount > cfg.questions.length) {
+        console.warn('[Quiz] «' + id + '»: examCount=' + examCount + ' больше банка вопросов — применён стандарт ' + DEFAULT_EXAM_COUNT);
+        examCount = DEFAULT_EXAM_COUNT;
+      }
+      examCount = Math.min(examCount, cfg.questions.length);
+
+      let examMinutes = (cfg.examMinutes === undefined || cfg.examMinutes === null) ? DEFAULT_EXAM_MINUTES : cfg.examMinutes;
+      if (!Number.isInteger(examMinutes) || examMinutes < 1) {
+        console.warn('[Quiz] «' + id + '»: examMinutes="' + cfg.examMinutes + '" некорректно — применён стандарт ' + DEFAULT_EXAM_MINUTES);
+        examMinutes = DEFAULT_EXAM_MINUTES;
+      }
+
+      const grading = normGrading(cfg.grading, id);
+
+      this._mods[id] = {
+        id: id,
+        title: title,
+        fullName: fullName,
+        spec: spec,
+        code: code,
+        full: fullTitle.trim(),
+        DATA: cfg.questions.map(x => ({ n: x.n, code: x.code, q: x.question, o: x.options, a: x.answer })),
+        examCount: examCount,
+        examMinutes: examMinutes,
+        grading: grading,
+        icon: cfg.icon || ICON_DEFAULT
+      };
+      console.info('[Quiz] зарегистрирован модуль «' + id + '» — вопросов: ' + cfg.questions.length +
+        '; экзамен: ' + examCount + ' вопросов / ' + examMinutes + ' мин');
+      return true;
+    } catch (e) {
+      console.error('[Quiz.register] модуль не подключён: ' + ((cfg && cfg.id) || '?') + ' — ' + e.message);
+      return false;
+    }
+  },
+  modules() { return Object.values(this._mods); }
+};
+
+// Критерии оценивания: массив пар [процент, оценка] по убыванию процента.
+function normGrading(v, id){
+  const okShape = Array.isArray(v) && v.length &&
+    v.every(p => Array.isArray(p) && p.length === 2 &&
+      Number.isInteger(p[0]) && p[0] >= 0 && p[0] <= 100 &&
+      Number.isInteger(p[1]) && p[1] >= 1 && p[1] <= 5);
+  if (!okShape) {
+    if (v !== undefined && v !== null) console.warn('[Quiz] «' + id + '»: grading="' + JSON.stringify(v) + '" некорректен — применён стандарт');
+    return DEFAULT_GRADING;
+  }
+  const g = v.slice().sort((a, b) => b[0] - a[0]);
+  for (let i = 1; i < g.length; i++) if (g[i][0] === g[i-1][0]) {
+    console.warn('[Quiz] «' + id + '»: два порога совпадают в grading — применён стандарт');
+    return DEFAULT_GRADING;
+  }
+  return g;
+}
+
+// ---- МАНИФЕСТ: список файлов данных модулей ----
+const MODULE_FILES = [
+  'ad_mdk_02_02.js'
+];
+
+let __modulesDone = false;
+function __modulesLoaded(){
+  if (__modulesDone) return;
+  __modulesDone = true;
+  if (typeof window.bootSite === 'function') window.bootSite();
+  else console.error('[Модули] bootSite не найден — запуск сайта прерван');
+}
+(function loadModules(){
+  if (!MODULE_FILES.length) { __modulesLoaded(); return; }
+  let pending = MODULE_FILES.length;
+  MODULE_FILES.forEach(f => {
+    const s = document.createElement('script');
+    s.src = f; s.async = false;
+    s.onload  = () => { if (--pending === 0) __modulesLoaded(); };
+    s.onerror = () => { console.error('[Модули] файл не загружен: ' + f); if (--pending === 0) __modulesLoaded(); };
+    document.head.appendChild(s);
+  });
+})();
+</script>
+<script>
+// ============================================================
+//  МОДУЛИ САЙТА
+//  Модули подключаются динамически: список файлов — MODULE_FILES
+//  в первом скрипте; каждый файл данных сам вызывает Quiz.register().
+//  Формат массива в файле данных:
+//  { n — номер, code — код, question — текст, options: [4 варианта], answer: 1..4 },
+//  регистрация приводит его к внутреннему формату сайта (q / o / a).
+//  Карточка (title, fullName, spec, code) и параметры экзамена
+//  (examCount, examMinutes, grading) берутся из файла модуля.
+// ============================================================
+
+let MODULES = [];
+const MODULE_BY_ID = {};
+const getMod = () => MODULE_BY_ID[MID];
+
+const $ = id => document.getElementById(id);
+const MODE_NAMES = {all:'Все вопросы', exam:'Экзамен', errors:'Ошибки'};
+
+let MID = null, mode = null, queue = [], idx = 0, locked = false;
+let ok = 0, bad = 0;
+let examPicks = [];      // выбор по номеру вопроса в режиме экзамена
+let session = [];        // {pickI, ok} для режимов с мгновенной проверкой
+let lastReview = [];
+let examStart = 0, deadline = 0, reviewBack = 'result';
+
+// ---- Хранилище ошибок: отдельное на каждый модуль ----
+function wrongKey(mid){ return 'akushspb_wrong_' + mid + '_v1'; }
+function loadWrong(mid){
+  try{
+    const arr = JSON.parse(localStorage.getItem(wrongKey(mid)));
+    if(Array.isArray(arr)) return arr;
+  }catch(e){}
+  // разовая миграция старого хранилища акушерства
+  if(mid === 'akusherstvo'){
+    try{
+      const old = JSON.parse(localStorage.getItem('akusherstvo_wrong_v1'));
+      if(Array.isArray(old) && old.length){ saveWrong(mid, old); return old; }
+    }catch(e){}
+  }
+  return [];
+}
+function saveWrong(mid, arr){ try{ localStorage.setItem(wrongKey(mid), JSON.stringify(arr)); }catch(e){} }
+function addWrong(id){ const a = loadWrong(MID); if(!a.includes(id)){ a.push(id); saveWrong(MID, a); } }
+function dropWrong(id){ saveWrong(MID, loadWrong(MID).filter(x => x !== id)); }
+
+// ---- Прогресс «Все вопросы», активный экзамен и история экзаменов (на каждый модуль) ----
+function progKey(mid){ return 'akushspb_prog_' + mid + '_v1'; }
+function examKey(mid){ return 'akushspb_exam_' + mid + '_v1'; }
+function histKey(mid){ return 'akushspb_hist_' + mid + '_v1'; }
+function loadJSON(key){
+  try{ const v = JSON.parse(localStorage.getItem(key)); return v && typeof v === 'object' ? v : null; }catch(e){ return null; }
+}
+function saveJSON(key, obj){ try{ localStorage.setItem(key, JSON.stringify(obj)); }catch(e){} }
+function delJSON(key){ try{ localStorage.removeItem(key); }catch(e){} }
+function loadProg(mid){
+  const p = loadJSON(progKey(mid));
+  return (p && Array.isArray(p.qIds) && Array.isArray(p.session) && Number.isInteger(p.idx)) ? p : null;
+}
+function loadExamState(mid){
+  const s = loadJSON(examKey(mid));
+  return (s && Array.isArray(s.qIds) && Array.isArray(s.picks) && s.startedAt && s.deadline) ? s : null;
+}
+function loadHist(mid){ const h = loadJSON(histKey(mid)); return (h && Array.isArray(h.items)) ? h.items : []; }
+function pushHist(mid, rec){ const items = loadHist(mid); items.unshift(rec); saveJSON(histKey(mid), {items: items.slice(0, 50)}); }
+
+// ---- Тема оформления ----
+const THEME_KEY = 'akushspb_theme';
+function setTheme(t){
+  document.body.dataset.theme = t;
+  document.querySelectorAll('.theme-dot').forEach(d => d.classList.toggle('sel', d.dataset.th === t));
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+}
+document.querySelectorAll('.theme-dot').forEach(d => d.addEventListener('click', () => setTheme(d.dataset.th)));
+(function(){ let t = 'blue'; try{ t = localStorage.getItem(THEME_KEY) || 'blue'; }catch(e){}
+  if(t !== 'pink' && t !== 'blue') t = 'blue'; setTheme(t); })();
+
+// ---- Таймер: считается от времени начала, сверяется с часами устройства ----
+let timerId = null;
+function startTimer(){ stopTimer(); updateTimer(); timerId = setInterval(updateTimer, 1000); }
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+function updateTimer(){
+  const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+  const m = Math.floor(left / 60), s = left % 60;
+  $('cTime').textContent = m + ':' + String(s).padStart(2, '0');
+  $('cTime').style.color = (left <= 300) ? 'var(--red)' : '';
+  if(left <= 0){ stopTimer(); finish(); }
+}
+
+function shuffle(arr){ const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function show(sec){ ['home','menu','quiz','result','review','emptyErr'].forEach(s => { $(s).hidden = (s !== sec); }); window.scrollTo(0,0); }
+
+// ---- Оценка за экзамен: по grading модуля; нет своего — стандарт ----
+function gradeOf(pct, mod){
+  const g = (mod && mod.grading) || DEFAULT_GRADING;
+  for (let i = 0; i < g.length; i++) if (pct >= g[i][0]) return g[i][1];
+  return 2;
+}
+function fmtDT(ts){
+  const d = new Date(ts); const p = x => String(x).padStart(2, '0');
+  return p(d.getDate()) + '.' + p(d.getMonth()+1) + '.' + d.getFullYear() + ', ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function fmtDur(sec){ const m = Math.floor(sec/60), s = sec%60; return (m ? m + ' мин ' : '') + s + ' с'; }
+
+// ---- Страницы (роутинг по хешу) ----
+// #/                      - главная (список модулей)
+// #/m/<id>                - страница модуля (режимы тренировки + история экзаменов)
+// #/m/<id>/quiz/<режим>   - прохождение: all | exam | errors
+function parseHash(){
+  const parts = (location.hash || '#/').replace(/^#\/?/, '').split('/').filter(Boolean);
+  if(parts[0] === 'm' && parts[1]){
+    const mod = MODULE_BY_ID[parts[1]];
+    if(mod && mod.DATA.length){
+      if(parts[2] === 'quiz' && ['all','exam','errors'].includes(parts[3])) return {page:'quiz', mid:parts[1], mode:parts[3]};
+      return {page:'menu', mid:parts[1]};
+    }
+  }
+  return {page:'home'};
+}
+function route(){
+  const r = parseHash();
+  if(r.page === 'quiz'){ startQuiz(r.mid, r.mode); }
+  else{
+    stopTimer();
+    if(r.page === 'menu'){ MID = r.mid; renderMenu(); show('menu'); }
+    else { renderHome(); show('home'); }
+  }
+}
+
+// ---- Главная: карточки модулей ----
+function renderHome(){
+  const list = $('moduleList'); list.innerHTML = '';
+  if(!MODULES.length){
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = 'Модули не подключены: проверьте список MODULE_FILES в index.html и наличие файлов данных рядом с ним.';
+    list.appendChild(p);
+    return;
+  }
+  const groups = {};
+  MODULES.forEach(mod => { const s = mod.spec || 'Прочее'; (groups[s] = groups[s] || []).push(mod); });
+  const specs = Object.keys(groups);
+  const flat = specs.length <= 1;
+  specs.forEach(s => {
+    if(!flat){
+      const h = document.createElement('h2');
+      h.className = 'spec-heading';
+      h.textContent = 'Специальность: ' + s;
+      list.appendChild(h);
+    }
+    groups[s].forEach(mod => {
+      const n = mod.DATA.length;
+      const errs = n ? loadWrong(mod.id).length : 0;
+      const card = document.createElement(n ? 'button' : 'div');
+      if(n) card.type = 'button'; else card.setAttribute('aria-disabled', 'true');
+      card.className = 'mode-card' + (n ? '' : ' locked');
+      const label = n ? 'Модуль' : 'Скоро';
+      card.innerHTML =
+        '<span class="badge">' + mod.icon + '<span>' + label + '</span></span>' +
+        '<h2></h2><p></p><div class="card-meta"></div>';
+      card.querySelector('h2').textContent = mod.title;
+      card.querySelector('p').textContent = mod.fullName || mod.title;
+      card.querySelector('.card-meta').textContent =
+        (mod.code ? mod.code + ' · ' : '') + (n ? n + ' вопросов' + (errs ? ' · ошибок: ' + errs : '') : 'Раздел готовится.');
+      if(n) card.addEventListener('click', () => { location.hash = '#/m/' + mod.id; });
+      list.appendChild(card);
+    });
+  });
+}
+
+// ---- Страница модуля ----
+function renderMenu(){
+  const mod = MODULE_BY_ID[MID];
+  const n = mod.DATA.length;
+  const ex = Math.min(mod.examCount, n);
+  $('menuTitle').textContent = mod.full || mod.title;
+  const prog = loadProg(MID);
+  const hasProg = !!(prog && prog.idx > 0 && prog.idx < prog.qIds.length);
+  $('cntAll').textContent = n - (hasProg ? prog.idx : 0);
+  $('allDesc').textContent = hasProg
+    ? 'Сохранённый прогресс: отвечено ' + prog.idx + ' из ' + prog.qIds.length + ' вопросов. Нажмите, чтобы продолжить с вопроса ' + (prog.idx + 1) + '.'
+    : 'Полная база: ' + n + ' вопросов. Правильный ответ виден сразу после выбора, ответы сохраняются — можно продолжить в любой момент.';
+  $('btnResetProg').hidden = !hasProg;
+  $('examBadge').textContent = mod.examMinutes + ' минут';
+  settleExpiredExam(MID);
+  const st = loadExamState(MID);
+  $('cntExam').textContent = (st && Date.now() < st.deadline)
+    ? Math.max(0, ex - st.picks.filter(p => p !== null).length)
+    : ex;
+  if(st && Date.now() < st.deadline){
+    const left = Math.max(1, Math.ceil((st.deadline - Date.now()) / 60000));
+    $('examDesc').textContent = 'Незавершённый экзамен · осталось около ' + left + ' мин. Нажмите, чтобы продолжить.';
+  } else {
+    $('examDesc').textContent = ex + ' случайных вопросов, ' + mod.examMinutes + ' минут. Разбор — только в конце.';
+  }
+  $('errBadge').textContent = loadWrong(MID).length;
+  const exSt = loadExamState(MID);
+  $('btnContinueExam').hidden = !(exSt && Date.now() < exSt.deadline);
+  renderHistory();
+}
+
+// Экзамен, время которого истекло вне сайта: фиксируем результат и пишем в историю
+function settleExpiredExam(mid){
+  const st = loadExamState(mid);
+  if(!st || Date.now() < st.deadline) return false;
+  const mod = MODULE_BY_ID[mid];
+  const byId = {}; mod.DATA.forEach(q => byId[q.n] = q);
+  if(!st.qIds.every(id => byId[id])){ delJSON(examKey(mid)); return false; }
+  const qs = st.qIds.map(id => byId[id]);
+  const picks = (st.picks.length === qs.length) ? st.picks : new Array(qs.length).fill(null);
+  const wasMID = MID; MID = mid;
+  let correct = 0;
+  const review = qs.map((q, i) => {
+    const good = (picks[i] !== null && picks[i] + 1 === q.a);
+    if(good) correct++; else addWrong(q.n);
+    return {q: q, pickI: picks[i], wrong: !good};
+  });
+  MID = wasMID;
+  pushHist(mid, {t: st.startedAt, dur: Math.max(1, Math.round((st.deadline - st.startedAt) / 1000)),
+    total: qs.length, correct: correct, review: review.map(r => ({n: r.q.n, pickI: r.pickI}))});
+  delJSON(examKey(mid));
+  return true;
+}
+
+// Незаконченный экзамен завершаем на текущем этапе: неотвеченные и неверные — в ошибки, результат — в историю
+function settleUnfinishedExam(mid){
+  const st = loadExamState(mid);
+  if(!st) return false;
+  const mod = MODULE_BY_ID[mid];
+  const byId = {}; mod.DATA.forEach(q => byId[q.n] = q);
+  if(!st.qIds.every(id => byId[id])){ delJSON(examKey(mid)); return false; }
+  const qs = st.qIds.map(id => byId[id]);
+  const picks = (st.picks.length === qs.length) ? st.picks : new Array(qs.length).fill(null);
+  const now = Math.min(Date.now(), st.deadline);
+  const wasMID = MID; MID = mid;
+  let correct = 0;
+  const review = qs.map((q, i) => {
+    const good = (picks[i] !== null && picks[i] + 1 === q.a);
+    if(good) correct++; else addWrong(q.n);
+    return {q: q, pickI: picks[i], wrong: !good};
+  });
+  MID = wasMID;
+  pushHist(mid, {t: st.startedAt, dur: Math.max(1, Math.round((now - st.startedAt) / 1000)),
+    total: qs.length, correct: correct, review: review.map(r => ({n: r.q.n, pickI: r.pickI}))});
+  delJSON(examKey(mid));
+  return true;
+}
+
+function goQuiz(m){
+  const h = '#/m/' + MID + '/quiz/' + m;
+  if(location.hash === h) route(); else location.hash = h;
+}
+
+// ---- Прохождение ----
+function startQuiz(mid, m){
+  MID = mid; mode = m;
+  const mod = getMod();
+  ok = 0; bad = 0; locked = false; lastReview = [];
+  if(m === 'all'){
+    const p = loadProg(MID);
+    const byId = {}; mod.DATA.forEach(q => byId[q.n] = q);
+    if(p && p.idx > 0 && p.idx < p.qIds.length && p.qIds.every(id => byId[id])){
+      // продолжение прерванного прохождения
+      queue = p.qIds.map(id => byId[id]);
+      idx = p.idx;
+      session = new Array(queue.length).fill(null);
+      p.session.forEach((s, i) => { if(s && s.p !== null) session[i] = {pickI: s.p, ok: !!s.o}; });
+      ok = session.filter(s => s && s.ok).length;
+      bad = session.filter(s => s && !s.ok).length;
+    } else {
+      queue = shuffle(mod.DATA); idx = 0;
+      session = new Array(queue.length).fill(null);
+    }
+    examPicks = [];
+    $('quizMode').textContent = MODE_NAMES[m];
+    show('quiz'); renderQ(); stopTimer();
+    return;
+  }
+  if(m === 'exam'){
+    const st = loadExamState(MID);
+    const byId = {}; mod.DATA.forEach(q => byId[q.n] = q);
+    if(st && st.qIds.every(id => byId[id])){
+      if(Date.now() >= st.deadline){
+        // время вышло, пока пользователя не было: фиксируем результат
+        settleExpiredExam(MID);
+        renderMenu(); show('menu');
+        return;
+      }
+      // возврат к незавершённому экзамену
+      queue = st.qIds.map(id => byId[id]);
+      examPicks = st.picks.slice();
+      idx = Math.max(0, examPicks.findIndex(p => p === null) === -1 ? 0 : examPicks.findIndex(p => p === null));
+      session = new Array(queue.length).fill(null);
+      examStart = st.startedAt; deadline = st.deadline;
+      $('quizMode').textContent = MODE_NAMES[m];
+      show('quiz'); renderQ(); startTimer();
+      return;
+    }
+    queue = shuffle(mod.DATA).slice(0, Math.min(mod.examCount, mod.DATA.length));
+    idx = 0;
+    session = new Array(queue.length).fill(null);
+    examPicks = new Array(queue.length).fill(null);
+    examStart = Date.now();
+    deadline = examStart + mod.examMinutes * 60 * 1000;
+    saveExamState();
+    $('quizMode').textContent = MODE_NAMES[m];
+    show('quiz'); renderQ(); startTimer();
+    return;
+  }
+  const ids = loadWrong(MID);
+  if(!ids.length){ show('emptyErr'); return; }
+  queue = shuffle(mod.DATA.filter(q => ids.includes(q.n)));
+  idx = 0;
+  session = new Array(queue.length).fill(null);
+  examPicks = [];
+  $('quizMode').textContent = MODE_NAMES[m];
+  show('quiz'); renderQ(); stopTimer();
+}
+
+function saveExamState(){
+  saveJSON(examKey(MID), {qIds: queue.map(q => q.n), picks: examPicks.slice(), startedAt: examStart, deadline: deadline});
+}
+function saveProgress(){
+  if(mode !== 'all') return;
+  saveJSON(progKey(MID), {qIds: queue.map(q => q.n), idx: idx, session: session.map(s => s ? {p: s.pickI, o: s.ok ? 1 : 0} : null)});
+}
+
+function renderQ(){
+  locked = false;
+  const q = queue[idx];
+  const isExam = (mode === 'exam');
+  $('qNum').textContent = 'Вопрос ' + (idx+1) + ' из ' + queue.length;
+  $('qCode').textContent = 'Код ' + q.code;
+  $('qText').textContent = q.q;
+  $('chipOk').hidden = isExam; $('chipBad').hidden = isExam; $('chipTime').hidden = !isExam;
+  $('btnFinish').hidden = !isExam;
+  if(!isExam){ $('cOk').textContent = ok; $('cBad').textContent = bad; }
+  $('cLeft').textContent = queue.length - idx;   // осталось, включая текущий вопрос
+  $('barFill').style.width = (idx / queue.length * 100) + '%';
+  const fb = $('fb'); fb.className = 'feedback'; fb.innerHTML = '';
+  const box = $('opts'); box.innerHTML = '';
+  const letters = ['1','2','3','4'];
+  q.o.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.dataset.i = i;
+    const k = document.createElement('span'); k.className = 'k'; k.textContent = letters[i];
+    const s = document.createElement('span'); s.textContent = t;
+    b.appendChild(k); b.appendChild(s);
+    b.addEventListener('click', () => pick(i, b));
+    box.appendChild(b);
+  });
+  if(!isExam && session[idx]){
+    // вопрос уже был отвечен до прерывания: показываем как отвеченный
+    applyResult(q, session[idx].pickI);
+    locked = true;
+  }
+  if(isExam && examPicks[idx] !== null){
+    Array.prototype.forEach.call($('opts').children, (b, j) => b.classList.toggle('sel', j === examPicks[idx]));
+    $('btnNext').disabled = false;
+  } else {
+    $('btnNext').disabled = isExam;
+  }
+  $('btnNext').textContent = (idx === queue.length - 1) ? 'Завершить →' : 'Далее →';
+  $('qcard').classList.remove('enter'); void $('qcard').offsetWidth; $('qcard').classList.add('enter');
+}
+
+function applyResult(q, pickI){
+  Array.prototype.forEach.call($('opts').children, (b, j) => {
+    b.disabled = true;
+    if(j === q.a - 1) b.classList.add('good');
+    else if(j === pickI) b.classList.add('bad');
+    else b.classList.add('dim');
+  });
+  const fb = $('fb');
+  const good = (pickI + 1 === q.a);
+  if(good){
+    fb.className = 'feedback ok show';
+    fb.innerHTML = '<div class="fb-title">Верно</div>';
+  } else {
+    fb.className = 'feedback bad show';
+    const t = document.createElement('div'); t.className = 'fb-title'; t.textContent = 'Неверно — подробный разбор';
+    fb.appendChild(t);
+    const body = document.createElement('div'); body.className = 'fb-body';
+    const p1 = document.createElement('div'); p1.className = 'pair'; p1.textContent = 'Ваш ответ: ' + (pickI+1) + '. ' + q.o[pickI];
+    const p2 = document.createElement('div'); p2.className = 'pair'; p2.textContent = 'Правильный ответ: ' + q.a + '. ' + q.o[q.a-1];
+    body.appendChild(p1); body.appendChild(p2);
+    if(q.note){ const p3 = document.createElement('div'); p3.className = 'pair'; p3.textContent = q.note; body.appendChild(p3); }
+    fb.appendChild(body);
+  }
+}
+
+function pick(i, btn){
+  if(locked) return;
+  const q = queue[idx];
+  if(mode === 'exam'){
+    examPicks[idx] = i;
+    saveExamState();
+    Array.prototype.forEach.call($('opts').children, b => b.classList.toggle('sel', b === btn));
+    $('btnNext').disabled = false;
+    return;
+  }
+  locked = true;
+  const good = (i + 1 === q.a);
+  session[idx] = {pickI: i, ok: good};
+  ok = session.filter(s => s && s.ok).length;
+  bad = session.filter(s => s && !s.ok).length;
+  if(good && mode === 'errors') dropWrong(q.n);
+  if(!good) addWrong(q.n);
+  applyResult(q, i);
+  if(mode === 'all') saveProgress();
+  $('cOk').textContent = ok; $('cBad').textContent = bad;
+  $('btnNext').disabled = false;
+  $('btnNext').focus();
+}
+
+function next(){
+  if(mode !== 'exam' && !locked) return;
+  if(idx < queue.length - 1){
+    idx++;
+    if(mode === 'all') saveProgress();
+    if(mode === 'exam') saveExamState();
+    renderQ();
+  }
+  else finish();
+}
+
+function finish(){
+  stopTimer();
+  const total = queue.length;
+  if(mode === 'exam'){
+    let correct = 0;
+    lastReview = queue.map((q, i) => {
+      const pickI = examPicks[i];
+      const good = (pickI !== null && pickI + 1 === q.a);
+      if(good) correct++; else addWrong(q.n);
+      return {q: q, pickI: pickI, wrong: !good};
+    });
+    ok = correct; bad = total - correct;
+    const pctE = Math.round(correct / total * 100);
+    pushHist(MID, {
+      t: examStart,
+      dur: Math.max(1, Math.round((Date.now() - examStart) / 1000)),
+      total: total, correct: correct,
+      grade: gradeOf(pctE, getMod()),
+      review: lastReview.map(r => ({n: r.q.n, pickI: r.pickI}))
+    });
+    delJSON(examKey(MID));
+  } else {
+    lastReview = queue.map((q, i) => {
+      let pickI = null, wrong = false;
+      if(session[i]){ pickI = session[i].pickI; wrong = !session[i].ok; }
+      return {q: q, pickI: pickI, wrong: wrong};
+    });
+    if(mode === 'all') delJSON(progKey(MID));
+  }
+  const pct = Math.round(ok / total * 100);
+  $('resMode').textContent = MODE_NAMES[mode] + ' · ' + total + ' вопросов';
+  $('resScore').textContent = pct + '%';
+  $('resScore').className = 'score ' + (gradeOf(pct, getMod()) >= 3 ? 'ok' : 'bad');
+  if(mode === 'exam'){
+    $('resGrade').hidden = false;
+    $('resGrade').textContent = 'Оценка: ' + gradeOf(pct, getMod());
+  } else {
+    $('resGrade').hidden = true;
+  }
+  $('resText').textContent = 'Правильных ответов: ' + ok + ' из ' + total +
+    (mode === 'errors' ? ' · разобранные вопросы больше не появятся в режиме «Ошибки»' : ' · ошибки добавлены в режим «Ошибки»');
+  $('btnReview').hidden = (mode !== 'exam');
+  show('result');
+}
+
+function buildReview(){
+  const list = $('reviewList'); list.innerHTML = '';
+  lastReview.forEach(item => {
+    const q = item.q;
+    const div = document.createElement('div');
+    div.className = 'review-item' + (item.wrong ? ' wrong' : '');
+    const meta = document.createElement('div'); meta.className = 'rmeta';
+    const s1 = document.createElement('span'); s1.textContent = 'Вопрос ' + q.n;
+    const s2 = document.createElement('span'); s2.textContent = 'Код ' + q.code;
+    meta.appendChild(s1); meta.appendChild(s2);
+    if(item.wrong && item.pickI === null){
+      const s3 = document.createElement('span'); s3.textContent = 'Ответ не дан';
+      meta.appendChild(s3);
+    }
+    const rq = document.createElement('p'); rq.className = 'rq'; rq.textContent = q.q;
+    const ro = document.createElement('div'); ro.className = 'ropts';
+    q.o.forEach((t, j) => {
+      const line = document.createElement('span');
+      const num = document.createElement('b'); num.textContent = (j+1) + '.';
+      const txt = document.createElement('span'); txt.textContent = t;
+      line.appendChild(num); line.appendChild(txt);
+      if(j === q.a - 1){ const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верно'; line.appendChild(tag); }
+      else if(item.wrong && item.pickI === j){ const tag = document.createElement('span'); tag.className = 'tag bad'; tag.textContent = 'ваш ответ'; line.appendChild(tag); }
+      else line.classList.add('miss');
+      ro.appendChild(line);
+    });
+    div.appendChild(meta); div.appendChild(rq); div.appendChild(ro);
+    list.appendChild(div);
+  });
+}
+
+// ---- История экзаменов модуля ----
+function renderHistory(){
+  const items = loadHist(MID);
+  const wrap = $('histWrap'), list = $('histList');
+  wrap.hidden = !items.length;
+  list.innerHTML = '';
+  items.forEach((it, i) => {
+    const pct = Math.round(it.correct / it.total * 100);
+    const div = document.createElement('div'); div.className = 'hist-item';
+    const main = document.createElement('div'); main.className = 'hi-main';
+    const d1 = document.createElement('div'); d1.className = 'hi-date'; d1.textContent = fmtDT(it.t);
+    const d2 = document.createElement('div'); d2.className = 'hi-meta';
+    const m1 = document.createElement('span'); m1.textContent = 'Время прохождения: ' + fmtDur(it.dur);
+    const m2 = document.createElement('span'); m2.textContent = 'Результат: ' + it.correct + ' из ' + it.total + ' (' + pct + '%)';
+    const m3 = document.createElement('span'); m3.textContent = 'Оценка: ' + (it.grade != null ? it.grade : gradeOf(pct, getMod()));
+    d2.appendChild(m1); d2.appendChild(m2); d2.appendChild(m3);
+    main.appendChild(d1); main.appendChild(d2);
+    const rb = document.createElement('button');
+    rb.type = 'button'; rb.className = 'btn hist-rev';
+    rb.setAttribute('aria-label', 'Разбор вопросов этого экзамена');
+    rb.innerHTML = '<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2l7 12.5H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="12.6" r=".9" fill="currentColor"/></svg><span>Разбор</span>';
+    rb.addEventListener('click', () => openHistReview(i));
+    div.appendChild(main); div.appendChild(rb);
+    list.appendChild(div);
+  });
+}
+
+function openHistReview(i){
+  const it = loadHist(MID)[i];
+  if(!it) return;
+  const byId = {}; getMod().DATA.forEach(q => byId[q.n] = q);
+  lastReview = it.review.filter(r => byId[r.n]).map(r => {
+    const q = byId[r.n];
+    return {q: q, pickI: r.pickI, wrong: (r.pickI === null || r.pickI + 1 !== q.a)};
+  });
+  reviewBack = 'menu';
+  buildReview(); show('review');
+}
+
+// ---- Обработчики ----
+$('mAll').addEventListener('click', () => goQuiz('all'));
+$('mExam').addEventListener('click', () => {
+  const st = loadExamState(MID);
+  if(st && Date.now() < st.deadline){
+    if(!confirm('У вас есть незаконченный экзамен. Хотите начать новый?')) return;
+    settleUnfinishedExam(MID);
+  }
+  goQuiz('exam');
+});
+$('btnContinueExam').addEventListener('click', () => goQuiz('exam'));
+$('mErr').addEventListener('click', () => goQuiz('errors'));
+$('btnToHome').addEventListener('click', () => { location.hash = '#/'; });
+$('btnResetErr').addEventListener('click', () => {
+  if(!loadWrong(MID).length) return;
+  if(confirm('Удалить все накопленные ошибки модуля «' + getMod().title + '»?')){ saveWrong(MID, []); renderMenu(); }
+});
+$('btnResetProg').addEventListener('click', () => {
+  if(!loadProg(MID)) return;
+  if(confirm('Сбросить прогресс режима «Все вопросы» модуля «' + getMod().title + '»?')){ delJSON(progKey(MID)); renderMenu(); }
+});
+$('btnExit').addEventListener('click', () => { location.hash = '#/m/' + MID; });
+$('btnMenu').addEventListener('click', () => { location.hash = '#/m/' + MID; });
+$('btnToMenu').addEventListener('click', () => { location.hash = '#/m/' + MID; });
+$('btnAgain').addEventListener('click', () => goQuiz(mode));
+$('btnBackRes').addEventListener('click', () => {
+  if(reviewBack === 'menu'){ reviewBack = 'result'; show('menu'); }
+  else show('result');
+});
+$('btnReview').addEventListener('click', () => { reviewBack = 'result'; buildReview(); show('review'); });
+$('btnFinish').addEventListener('click', () => {
+  if(confirm('Завершить экзамен сейчас? Результат будет посчитан по текущим ответам.')) finish();
+});
+$('btnNext').addEventListener('click', next);
+
+document.addEventListener('keydown', e => {
+  if($('quiz').hidden) return;
+  if(e.key >= '1' && e.key <= '4'){
+    const btn = $('opts').children[+e.key - 1];
+    if(btn && !btn.disabled) btn.click();
+  } else if(e.key === 'Enter' && !$('btnNext').disabled){
+    e.preventDefault(); next();
+  }
+});
+
+// ---- Запуск сайта: после загрузки всех файлов модулей ----
+window.bootSite = function(){
+  if(window.__akushBooted) return;
+  window.__akushBooted = true;
+  MODULES = Quiz.modules();
+  MODULES.forEach(mod => MODULE_BY_ID[mod.id] = mod);
+  window.addEventListener('hashchange', route);
+  route();
+};
+
+</body>
+</html>
