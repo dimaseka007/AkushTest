@@ -266,33 +266,24 @@ var Quiz = {
       const id = cfg.id.trim();
       if (this._mods[id]) throw new Error('id «' + id + '» уже занят');
       if (!Array.isArray(cfg.questions) || !cfg.questions.length) throw new Error('пустой банк вопросов');
-      // ---- Толерантная валидация банка: плохие вопросы исключаются с отчётом,
-      //      модуль не отбрасывается целиком (формат конвертера допускает null
-      //      в answer и неполные варианты, задокументированные в отчёте) ----
       const seen = new Set();
-      const warnQ = [];
-      const clean = [];
+      const skipped = [];
+      const kept = [];
       cfg.questions.forEach((x, i) => {
-        const shown = 'вопрос ' + (i + 1) + (x && x.n !== undefined ? ' (№ ' + x.n + ')' : '');
-        if (!x || typeof x !== 'object') { warnQ.push(shown + ': не объект — исключён'); return; }
-        if (typeof x.question !== 'string' || !x.question.trim()) { warnQ.push(shown + ': пустой текст вопроса — исключён'); return; }
-        const opts = Array.isArray(x.options) ? x.options : [];
-        const okOpts = opts.length >= 2 && opts.length <= 4 && opts.every(o => o && String(o).trim());
-        if (!okOpts) {
-          warnQ.push(shown + ': вариантов ' + opts.length + (opts.some(o => !o || !String(o).trim()) ? ' (есть пустые)' : '') + ' — вне диапазона 2..4 или с пустыми — исключён');
-          return;
-        }
-        if (opts.length !== 4) warnQ.push(shown + ': вариантов ' + opts.length + ' вместо 4 — взят в банк как есть');
-        let num = x.n;
-        if (!Number.isInteger(num)) { num = i + 1; warnQ.push(shown + ': нет номера n — присвоен ' + num); }
-        if (x.answer === null || x.answer === undefined) { warnQ.push(shown + ': нет правильного ответа — исключён из банка'); return; }
-        if (!Number.isInteger(x.answer) || x.answer < 1 || x.answer > opts.length) { warnQ.push(shown + ': answer=' + x.answer + ' некорректен — исключён из банка'); return; }
-        if (seen.has(String(x.code))) warnQ.push(shown + ': повторяющийся код ' + x.code + ' — оставлен в банке');
+        const at = 'вопрос ' + (i + 1);
+        if (!x || typeof x !== 'object') { skipped.push(at + ': не объект'); return; }
+        if (typeof x.question !== 'string' || !x.question.trim()) { skipped.push(at + ': пустой текст вопроса'); return; }
+        const opts = Array.isArray(x.options) ? x.options.filter(o => o && String(o).trim()) : [];
+        if (opts.length < 2) { skipped.push(at + ': менее двух непустых вариантов'); return; }
+        if (!Number.isInteger(x.answer) || x.answer < 1 || x.answer > opts.length) { skipped.push(at + ': некорректный answer'); return; }
+        if (seen.has(String(x.code))) console.warn('[Quiz] «' + id + '»: ' + at + ': повторяющийся код ' + x.code + ' — вопрос оставлен');
         seen.add(String(x.code));
-        clean.push({ n: num, code: String(x.code), question: x.question, options: opts, answer: x.answer });
+        if (opts.length !== 4) console.warn('[Quiz] «' + id + '»: ' + at + ': вариантов ' + opts.length + ' вместо 4 — вопрос оставлен как есть');
+        kept.push(x);
       });
-      if (warnQ.length) console.warn('[Quiz] «' + id + '»: замечания по банку вопросов:\n  ' + warnQ.join('\n  '));
-      if (!clean.length) throw new Error('в банке нет ни одного пригодного вопроса');
+      if (skipped.length) console.warn('[Quiz] «' + id + '»: исключено вопросов: ' + skipped.length + ' — ' + skipped.join('; '));
+      if (!kept.length) throw new Error('в банке нет ни одного валидного вопроса');
+      cfg.questions = kept;
 
       // ---- Метаданные: явные поля файла главнее разбора строки ----
       const mCode = (fullTitle.match(/МДК\s*\d{2}\.\d{2}/) || [])[0] || '';
@@ -313,11 +304,10 @@ var Quiz = {
         console.warn('[Quiz] «' + id + '»: examCount="' + cfg.examCount + '" некорректен — применён стандарт ' + DEFAULT_EXAM_COUNT);
         examCount = DEFAULT_EXAM_COUNT;
       }
-      if (examCount > clean.length) {
-        console.warn('[Quiz] «' + id + '»: examCount=' + examCount + ' больше банка (' + clean.length + ') — экзамен будет из ' + clean.length + ' вопросов');
-        examCount = clean.length;
+      if (examCount > cfg.questions.length) {
+        console.warn('[Quiz] «' + id + '»: examCount=' + examCount + ' больше банка вопросов — экзамен будет из ' + cfg.questions.length);
       }
-      examCount = Math.min(examCount, clean.length);
+      examCount = Math.min(examCount, cfg.questions.length);
 
       let examMinutes = (cfg.examMinutes === undefined || cfg.examMinutes === null) ? DEFAULT_EXAM_MINUTES : cfg.examMinutes;
       if (!Number.isInteger(examMinutes) || examMinutes < 1) {
@@ -334,14 +324,14 @@ var Quiz = {
         spec: spec,
         code: code,
         full: fullTitle.trim(),
-        DATA: clean.map(x => ({ n: x.n, code: x.code, q: x.question, o: x.options, a: x.answer })),
+        DATA: cfg.questions.map((x, i) => ({ n: (Number.isInteger(x.n) && x.n > 0) ? x.n : i + 1, code: x.code, q: x.question, o: x.options, a: x.answer })),
         examCount: examCount,
         examMinutes: examMinutes,
         grading: grading,
         icon: cfg.icon || ICON_DEFAULT
       };
       console.info('[Quiz] зарегистрирован модуль «' + id + '» — вопросов: ' + cfg.questions.length +
-        '; банк: ' + clean.length + ' вопросов; экзамен: ' + examCount + ' вопросов / ' + examMinutes + ' мин');
+        '; экзамен: ' + examCount + ' вопросов / ' + examMinutes + ' мин');
       return true;
     } catch (e) {
       console.error('[Quiz.register] модуль не подключён: ' + ((cfg && cfg.id) || '?') + ' — ' + e.message);
@@ -384,11 +374,19 @@ function __modulesLoaded(){
 (function loadModules(){
   if (!MODULE_FILES.length) { __modulesLoaded(); return; }
   let pending = MODULE_FILES.length;
+  window.__MODULE_DIAG = { files: [] };
   MODULE_FILES.forEach(f => {
+    const rec = { file: f, loaded: false, registered: 0 };
+    window.__MODULE_DIAG.files.push(rec);
+    const before = Object.keys(Quiz._mods).length;
     const s = document.createElement('script');
     s.src = f; s.async = false;
-    s.onload  = () => { if (--pending === 0) __modulesLoaded(); };
-    s.onerror = () => { console.error('[Модули] файл не загружен: ' + f); if (--pending === 0) __modulesLoaded(); };
+    s.onload  = () => {
+      rec.loaded = true;
+      rec.registered = Object.keys(Quiz._mods).length - before;
+      if (--pending === 0) __modulesLoaded();
+    };
+    s.onerror = () => { console.error('[Модули] файл не загружен (404?): ' + f); if (--pending === 0) __modulesLoaded(); };
     document.head.appendChild(s);
   });
 })();
@@ -528,8 +526,28 @@ function renderHome(){
   if(!MODULES.length){
     const p = document.createElement('p');
     p.className = 'hint';
-    p.textContent = 'Модули не подключены: проверьте список MODULE_FILES в index.html и наличие файлов данных рядом с ним.';
+    p.textContent = 'Модули не подключены.';
     list.appendChild(p);
+    const diag = (window.__MODULE_DIAG && window.__MODULE_DIAG.files) || [];
+    if (diag.length) {
+      const ul = document.createElement('ul');
+      ul.style.cssText = 'margin:12px 0 0;padding-left:20px;white-space:normal;';
+      diag.forEach(r => {
+        const li = document.createElement('li');
+        li.textContent = !r.loaded
+          ? r.file + ' — НЕ ЗАГРУЖЕН: проверьте имя файла (регистр букв!), что он лежит рядом с index.html и что он появился в репозитории'
+          : (r.registered > 0
+             ? r.file + ' — загружен, модуль зарегистрирован'
+             : r.file + ' — загружен, но модуль НЕ зарегистрировался: нет активного вызова Quiz.register либо регистрация отвергла вопросы — детали в консоли (F12)');
+        ul.appendChild(li);
+      });
+      list.appendChild(ul);
+    } else {
+      const p2 = document.createElement('p');
+      p2.className = 'hint';
+      p2.textContent = 'Список MODULE_FILES пуст — допишите в него имена файлов данных в index.html.';
+      list.appendChild(p2);
+    }
     return;
   }
   const groups = {};
