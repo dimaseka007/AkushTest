@@ -365,11 +365,20 @@ const MODULE_FILES = [
 ];
 
 let __modulesDone = false;
+// Старт сайта отложен, пока не выполнены ОБА условия:
+// 1) все файлы из MODULE_FILES доложили о загрузке (успех или ошибка);
+// 2) второй скрипт (приложение) исполнен и определил bootSite.
+// Это устраняет гонку: динамические скрипты модулей могут исполниться
+// раньше, чем парсер дойдёт до кода приложения.
+window.__tryBoot = function(){
+  if (!__modulesDone) return;                        // модули ещё не все
+  if (typeof window.bootSite !== 'function') return; // приложение ещё не готово
+  window.bootSite();
+};
 function __modulesLoaded(){
   if (__modulesDone) return;
   __modulesDone = true;
-  if (typeof window.bootSite === 'function') window.bootSite();
-  else console.error('[Модули] bootSite не найден — запуск сайта прерван');
+  window.__tryBoot();
 }
 (function loadModules(){
   if (!MODULE_FILES.length) { __modulesLoaded(); return; }
@@ -998,14 +1007,28 @@ document.addEventListener('keydown', e => {
 });
 
 // ---- Запуск сайта: после загрузки всех файлов модулей ----
-window.bootSite = function(){
-  if(window.__akushBooted) return;
-  window.__akushBooted = true;
+function __start(){
   MODULES = Quiz.modules();
   MODULES.forEach(mod => MODULE_BY_ID[mod.id] = mod);
   window.addEventListener('hashchange', route);
   route();
+}
+window.bootSite = function(){
+  if(window.__akushBooted) return;
+  window.__akushBooted = true;
+  // Предохранитель от второй гонки: модули могут загрузиться раньше,
+  // чем парсер долистает <body>. Тогда route() откладываем до готовности DOM.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', __start);
+  } else {
+    __start();
+  }
 };
+
+// Запуск: если модули доложились раньше (гонка загрузки) — стартуем сейчас;
+// иначе старт произойдёт из __modulesLoaded, когда они догрузятся.
+if (typeof window.__tryBoot === 'function') window.__tryBoot();
+else bootSite(); // предохранитель: первый скрипт не исполнился — стартуем как есть
 
 </script>
 </body>
