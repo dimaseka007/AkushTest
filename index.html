@@ -339,7 +339,10 @@
 // ============================================================
 //  РЕЕСТР МОДУЛЕЙ + ЗАГРУЗЧИК ФАЙЛОВ ДАННЫХ
 //  Каждый файл из MODULE_FILES сам регистрирует свой модуль
-//  вызовом Quiz.register(). Список файлов — единственное место
+//  вызовом Quiz.register(). Поле id в вызове необязательно: если его
+//  не указать, id И title будут взяты из имени файла
+//  («ad_mdk_01_01.js» → «ad_mdk_01_01»). Если id указан, а title нет —
+//  title, как и раньше, берётся из полного названия модуля.
 //  в этом файле, которое нужно править при добавлении модуля:
 //  залить .js в репозиторий и дописать его имя ниже.
 //  Параметры экзамена модуля (examCount, examMinutes, grading)
@@ -361,8 +364,26 @@ var Quiz = {
     try {
       if (typeof fullTitle !== 'string' || !fullTitle.trim()) throw new Error('не указано полное название модуля');
       cfg = cfg || {};
-      if (typeof cfg.id !== 'string' || !cfg.id.trim()) throw new Error('не указан id модуля');
-      const id = cfg.id.trim();
+      // id модуля: явный параметр главнее. Если id не указан — берём его
+      // из имени файла данных, который вызвал Quiz.register
+      // («ad_mdk_01_01.js» → «ad_mdk_01_01»); заодно из имени файла берём
+      // и title, если тот не указан. Правило действует ТОЛЬКО при
+      // отсутствии id: явный id оставляет стандартный резерв title.
+      let id = (typeof cfg.id === 'string' && cfg.id.trim()) ? cfg.id.trim() : '';
+      let titleFromFile = '';
+      if (!id) {
+        let file = '';
+        const cs = document.currentScript;
+        if (cs && cs.src) file = decodeURIComponent(cs.src.split('/').pop() || '');
+        if (!file) {
+          const ss = document.head.querySelectorAll('script[src]');
+          if (ss.length) file = decodeURIComponent((ss[ss.length - 1].getAttribute('src') || '').split('/').pop() || '');
+        }
+        id = file.replace(/\.js$/i, '').trim();
+        titleFromFile = id;
+        if (!id) throw new Error('не указан id модуля и не удалось определить его по имени файла');
+        console.warn('[Quiz] id не указан — использовано имя файла: ' + id);
+      }
       if (this._mods[id]) throw new Error('id «' + id + '» уже занят');
       if (!Array.isArray(cfg.questions) || !cfg.questions.length) throw new Error('пустой банк вопросов');
       const seen = new Set();
@@ -395,13 +416,20 @@ var Quiz = {
         if (spec) fullName = fullName.replace(new RegExp('^' + escRe(spec) + '\\s+'), '');
         if (code) fullName = fullName.replace(new RegExp('^' + escRe(code) + '\\s+'), '');
       }
-      const title = strOr(cfg.title, fullName);
+      let title = strOr(cfg.title, fullName);
+      if (!strOr(cfg.title, '') && titleFromFile) {
+        title = titleFromFile;
+        console.warn('[Quiz] «' + id + '»: title не указан — использовано имя файла: ' + title);
+      }
 
-      // ---- ПМ и ключи сортировки: производные от кода модуля ----
-      // «МДК 02.01»: первые две цифры кода — это ПМ (02), последние две — номер МДК (01).
-      // Явный cfg.pm (если задан) главнее автоматического разбора кода.
-      const pmM = (code.match(/(\d{2})\.(\d{2})/) || []);
-      const pm = strOr(cfg.pm, pmM[1] || '');
+      // ---- ПМ: только из файла банка заданий ----
+      // Никакого вычисления из кода: pm берётся строго из cfg.pm (см. банк заданий).
+      const pm = strOr(cfg.pm, '');
+      // Ключи сортировки: ПМ — из строки pm («ПМ 02» -> 02), МДК — из кода («МДК 02.02» -> 02).
+      const pmNumM = (String(pm).match(/\d+/) || []);
+      const mdkM = (code.match(/(\d{2})\.(\d{2})/) || []);
+      const pmNum = pmNumM.length ? +pmNumM[0] : Infinity;
+      const mdkNum = mdkM[2] ? +mdkM[2] : Infinity;
 
       // ---- Параметры экзамена: СВОИ модуля -> стандарт ----
       let examCount = (cfg.examCount === undefined || cfg.examCount === null) ? DEFAULT_EXAM_COUNT : cfg.examCount;
@@ -429,8 +457,8 @@ var Quiz = {
         spec: spec,
         code: code,
         pm: pm,
-        pmNum: pmM[1] ? +pmM[1] : Infinity,
-        mdkNum: pmM[2] ? +pmM[2] : Infinity,
+        pmNum: pmNum,
+        mdkNum: mdkNum,
         full: fullTitle.trim(),
         DATA: cfg.questions.map((x, i) => ({ n: (Number.isInteger(x.n) && x.n > 0) ? x.n : i + 1, code: x.code, q: x.question, o: x.options, a: x.answer })),
         examCount: examCount,
@@ -525,8 +553,9 @@ function __modulesLoaded(){
 //  Формат массива в файле данных:
 //  { n — номер, code — код, question — текст, options: [4 варианта], answer: 1..4 },
 //  регистрация приводит его к внутреннему формату сайта (q / o / a).
-//  Карточка (title, fullName, spec, code) и параметры экзамена
+//  Карточка (title, fullName, spec, pm, code) и параметры экзамена
 //  (examCount, examMinutes, grading) берутся из файла модуля.
+//  ПМ (pm) НЕ вычисляется из кода — только из банка заданий.
 // ============================================================
 
 let MODULES = [];
@@ -798,9 +827,9 @@ function renderHome(){
     list.appendChild(p);
     return;
   }
-  // Сортировка по коду модуля: сначала ПМ (первые 2 цифры кода),
-  // затем номер МДК (последние 2 цифры). Работает в каждой папке
-  // одинаково, модули без кода — в конце.
+  // Сортировка: сначала ПМ (берётся из банка заданий, cfg.pm),
+  // затем номер МДК (из кода модуля). Работает в каждой папке
+  // одинаково, модули без ПМ — в конце.
   const sorted = mods.slice().sort((a, b) => {
     const pa = (a.pmNum == null || !isFinite(a.pmNum)) ? Infinity : a.pmNum;
     const pb = (b.pmNum == null || !isFinite(b.pmNum)) ? Infinity : b.pmNum;
@@ -812,17 +841,18 @@ function renderHome(){
   });
   // Карточки одного ПМ идут в одной строке (.pm-row, не более 4 в ряду —
   // сетка переносит пятую на следующую строку того же ПМ).
-  // У разных ПМ — своя строка, над строкой подпись «ПМ XX» и увеличенный отступ (CSS .pm-label).
+  // У разных ПМ — своя строка, над строкой подпись (текст pm из банка) и увеличенный отступ (CSS .pm-label).
   let row = null, pmKey = null;
   sorted.forEach(mod => {
     const key = (mod.pm == null ? '' : String(mod.pm));
     if(key !== pmKey){
       pmKey = key;
       if(key){
-        // Подпись группы: «ПМ 01», «ПМ 02» — над строкой карточек этого ПМ.
+        // Подпись группы — дословно строка pm из банка («ПМ 02»),
+        // без добавления префикса, иначе получается «ПМ ПМ 02».
         const lab = document.createElement('div');
         lab.className = 'pm-label';
-        lab.textContent = 'ПМ ' + key;
+        lab.textContent = key;
         list.appendChild(lab);
       }
       row = document.createElement('div');
