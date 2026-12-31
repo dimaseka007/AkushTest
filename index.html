@@ -58,7 +58,7 @@
   .modes{display:grid; gap:14px; grid-template-columns:1fr}
 .modes-foot{display:grid; gap:14px; margin-top:20px}
   @media(min-width:680px){
-    .modes,.modes-foot{grid-template-columns:repeat(3,1fr)}
+    .modes,.modes-foot,.bank-entry{grid-template-columns:repeat(3,1fr)}
     /* Каждая кнопка закреплена за колонкой своей карточки:
        сброс прогресса — «Все вопросы», продолжение — «Экзамен», сброс ошибок — «Ошибки» */
     .modes-foot .btn{grid-row:1}
@@ -195,6 +195,7 @@
   .review-item{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:12px}
   .review-item.wrong{border-color:#eec7be; background:#fffaf8}
   .review-item .rmeta{font-size:13px; color:var(--muted); margin-bottom:6px; display:flex; gap:10px; flex-wrap:wrap}
+  .review-item .rmeta .noans{color:var(--red); font-weight:700}
   .review-item .rq{font-weight:700; margin:0 0 10px}
   .review-item .ropts{display:grid; gap:6px; font-size:15px}
   .review-item .ropts span{display:flex; gap:10px; align-items:baseline}
@@ -217,6 +218,51 @@
   .hist-rev svg{flex:none}
   footer.note{color:var(--muted); font-size:12px; text-align:center; margin-top:30px}
   @media(prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+
+  /* Страница Банка заданий: расширенные границы */
+  main:has(#questions:not([hidden])){max-width:1320px}
+  /* ---- Банк заданий ---- */
+  :root{ --bank-none-l:#f0f2f6; --bank-none-b:#c6cedb; }
+  body[data-night="1"]{ --bank-none-l:#202936; --bank-none-b:#4a5566; }
+  .bank-entry{display:grid; gap:14px; grid-template-columns:1fr; margin:0 0 14px}
+  .bank-entry .btn{padding:12px 22px}
+  .bank-filters{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 20px}
+  .bank-chip{appearance:none; font:inherit; font-weight:700; font-size:14px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink); border-radius:999px; padding:6px 14px; cursor:pointer;
+    transition:background .15s ease, border-color .15s ease}
+  .bank-chip:hover{background:var(--teal-l)}
+  .bank-chip.active{background:var(--teal); border-color:var(--teal); color:#fff}
+  .bank-chip.chip-ok.active{background:var(--green); border-color:var(--green)}
+  .bank-chip.chip-bad.active{background:var(--red); border-color:var(--red)}
+  .bank-chip.chip-none.active{background:var(--muted); border-color:var(--muted)}
+  .bank-pb{display:flex; gap:2px; height:18px; margin:0 0 20px; border-radius:999px; overflow:hidden}
+  .bank-pb .seg{appearance:none; border:none; padding:0; font:inherit; height:100%; background:var(--muted);
+    cursor:pointer; transition:width .35s ease, opacity .15s ease}
+  .bank-pb .seg.ok{background:var(--green)}
+  .bank-pb .seg.bad{background:var(--red)}
+  .bank-pb .seg.dim{opacity:.35}
+  .bank-pb .seg:focus-visible{outline:2px solid var(--teal); outline-offset:1px}
+  .bank-q .bmeta .noans{color:var(--red); font-weight:700}
+  .bank-group{margin:0 0 28px}
+  .bank-group h2{margin:0 0 12px; font-size:20px}
+  .g-none h2{color:var(--muted)}
+  .g-ok h2{color:var(--green)}
+  .g-bad h2{color:var(--red)}
+  .g-all h2{color:var(--teal)}
+  .bank-list{display:grid; gap:10px}
+  .bank-empty{margin:0 0 4px; font-weight:700; font-size:16px; color:var(--ink)}
+  .bank-q{background:var(--card); border:1px solid var(--line); border-left-width:5px; border-radius:12px; padding:14px 16px}
+  .bank-q .bmeta{font-size:13px; color:var(--muted); display:flex; gap:10px; margin-bottom:6px}
+  .bank-q .bq{margin:0 0 10px; font-weight:600; color:var(--ink)}
+  .bank-q .ropts{font-size:15px}
+  .bank-q .ropts span{display:flex; gap:10px; align-items:baseline}
+  .bank-q .ropts b{flex:none}
+  .bank-q .ropts .tag{flex:none; font-size:12px; font-weight:700; border-radius:6px; padding:1px 8px; width:max-content}
+  .bank-q .ropts .miss{color:var(--muted)}
+  .bank-q .ropts .tag.you{background:var(--red); color:#fff}
+  .bank-q.st-none{border-left-color:var(--bank-none-b); background:var(--bank-none-l)}
+  .bank-q.st-ok{border-left-color:var(--green); background:var(--green-l)}
+  .bank-q.st-bad{border-left-color:var(--red); background:var(--red-l)}
 </style>
 </head>
 <body>
@@ -256,6 +302,9 @@
     </div>
     <h1>Тренажер для подготовки к экзамену</h1>
     <p class="lead">Три режима тренировки: разбор всех вопросов с мгновенной проверкой, имитация экзамена и работа над ошибками.</p>
+    <div class="bank-entry">
+      <button class="btn primary" id="btnBank" type="button">Банк заданий</button>
+    </div>
     <div class="modes">
       <button class="mode-card" id="mAll" type="button">
         <span class="badge"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="color:var(--teal-d)"><rect x="1" y="1" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Ответ сразу</span>
@@ -335,6 +384,18 @@
       <p>Пройдите «Все вопросы» или «Экзамен» — вопросы с ошибками появятся здесь автоматически.</p>
       <div class="res-actions" style="margin-top:16px"><button class="btn primary" id="btnToMenu" type="button">← Назад</button></div>
     </div>
+  </section>
+
+  <section id="questions" hidden>
+    <div class="quiz-head">
+      <button class="btn" id="btnBankBack" type="button">← К модулю</button>
+      <span class="mode-title" id="bankTitle">Банк заданий</span>
+      <button class="btn" id="btnBankReset" type="button" style="margin-left:auto">Сбросить банк заданий</button>
+    </div>
+    <h1>Банк заданий</h1>
+    <div class="bank-pb" id="bankPb" role="group" aria-label="Прогресс банка заданий"></div>
+    <div class="bank-filters" id="bankFilters"></div>
+    <div id="bankGroups"></div>
   </section><script>
 // ============================================================
 //  РЕЕСТР МОДУЛЕЙ + ЗАГРУЗЧИК ФАЙЛОВ ДАННЫХ
@@ -593,6 +654,40 @@ function saveWrong(mid, arr){ try{ localStorage.setItem(wrongKey(mid), JSON.stri
 function addWrong(id){ const a = loadWrong(MID); if(!a.includes(id)){ a.push(id); saveWrong(MID, a); } }
 function dropWrong(id){ saveWrong(MID, loadWrong(MID).filter(x => x !== id)); }
 
+// ---- Статус каждого вопроса для «Банка заданий»: верно (1) / неверно (0) / не решён (нет записи) ----
+function statusKey(mid){ return 'akushspb_status_' + mid + '_v1'; }
+function loadStatus(mid){
+  let st = loadJSON(statusKey(mid));
+  if(!st || typeof st !== 'object' || !st.answers || typeof st.answers !== 'object') st = {answers: {}};
+  if(!st.picks || typeof st.picks !== 'object') st.picks = {};
+  // Разовая подтяжка статусов из старых хранилищ: ошибки модуля и
+  // сохранённый прогресс «Все вопросы» уже содержат результаты ответов.
+  loadWrong(mid).forEach(id => { if(!(id in st.answers)){ st.answers[id] = 0; delete st.picks[id]; } });
+  const prog = loadProg(mid);
+  if(prog && Array.isArray(prog.qIds) && Array.isArray(prog.session)){
+    prog.session.forEach((s, i) => {
+      const id = prog.qIds[i];
+      if(s && s.p !== null && id && !(id in st.answers)){
+        st.answers[id] = s.o ? 1 : 0;
+        if(typeof s.p === 'number') st.picks[id] = s.p;
+      }
+    });
+  }
+  return st;
+}
+function setStatus(mid, id, good, pick){
+  const st = loadStatus(mid);
+  st.answers[id] = good ? 1 : 0;
+  if(typeof pick === 'number') st.picks[id] = pick; else delete st.picks[id];
+  saveJSON(statusKey(mid), st);
+}
+// После «Сбросить ошибки» вопросы без верного ответа снова считаются нерешёнными
+function clearWrongStatus(mid){
+  const st = loadStatus(mid);
+  Object.keys(st.answers).forEach(k => { if(st.answers[k] === 0){ delete st.answers[k]; delete st.picks[k]; } });
+  saveJSON(statusKey(mid), st);
+}
+
 // ---- Прогресс «Все вопросы», активный экзамен и история экзаменов (на каждый модуль) ----
 function progKey(mid){ return 'akushspb_prog_' + mid + '_v1'; }
 function examKey(mid){ return 'akushspb_exam_' + mid + '_v1'; }
@@ -694,7 +789,7 @@ function updateTimer(){
 }
 
 function shuffle(arr){ const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function show(sec){ ['home','menu','quiz','result','review','emptyErr'].forEach(s => { $(s).hidden = (s !== sec); }); window.scrollTo(0,0); }
+function show(sec){ ['home','menu','quiz','result','review','emptyErr','questions'].forEach(s => { $(s).hidden = (s !== sec); }); window.scrollTo(0,0); }
 
 // ---- Оценка за экзамен: по grading модуля; нет своего — стандарт ----
 function gradeOf(pct, mod){
@@ -719,6 +814,7 @@ function parseHash(){
     const mod = MODULE_BY_ID[parts[1]];
     if(mod && mod.DATA.length){
       if(parts[2] === 'quiz' && ['all','exam','errors'].includes(parts[3])) return {page:'quiz', mid:parts[1], mode:parts[3]};
+      if(parts[2] === 'questions') return {page:'questions', mid:parts[1]};
       if(parts[2] === 'history' && parts[3] && /^\d+$/.test(parts[3])) return {page:'history', mid:parts[1], n:+parts[3]};
       return {page:'menu', mid:parts[1]};
     }
@@ -737,6 +833,7 @@ function route(){
       if(idx >= 0 && idx < items.length) openHistReview(idx);
       else { renderMenu(); show('menu'); }
     }
+    else if(r.page === 'questions'){ bankSel.clear(); MID = r.mid; renderBank(); show('questions'); }
     else { renderHome(); show('home'); }
   }
 }
@@ -936,6 +1033,7 @@ function settleExpiredExam(mid){
   const review = qs.map((q, i) => {
     const good = (picks[i] !== null && picks[i] + 1 === q.a);
     if(good) correct++; else addWrong(q.n);
+    if(picks[i] !== null) setStatus(mid, q.n, good, picks[i]);
     return {q: q, pickI: picks[i], wrong: !good};
   });
   MID = wasMID;
@@ -960,6 +1058,7 @@ function settleUnfinishedExam(mid){
   const review = qs.map((q, i) => {
     const good = (picks[i] !== null && picks[i] + 1 === q.a);
     if(good) correct++; else addWrong(q.n);
+    if(picks[i] !== null) setStatus(mid, q.n, good, picks[i]);
     return {q: q, pickI: picks[i], wrong: !good};
   });
   MID = wasMID;
@@ -1128,6 +1227,7 @@ function pick(i, btn){
   ok = session.filter(s => s && s.ok).length;
   bad = session.filter(s => s && !s.ok).length;
   if(good && mode === 'errors') dropWrong(q.n);
+  setStatus(MID, q.n, good, i);
   if(!good) addWrong(q.n);
   applyResult(q, i);
   if(mode === 'all') saveProgress();
@@ -1156,6 +1256,7 @@ function finish(){
       const pickI = examPicks[i];
       const good = (pickI !== null && pickI + 1 === q.a);
       if(good) correct++; else addWrong(q.n);
+      if(pickI !== null) setStatus(MID, q.n, good, pickI);
       return {q: q, pickI: pickI, wrong: !good};
     });
     ok = correct; bad = total - correct;
@@ -1205,7 +1306,7 @@ function buildReview(){
     const s2 = document.createElement('span'); s2.textContent = 'Код ' + q.code;
     meta.appendChild(s1); meta.appendChild(s2);
     if(item.wrong && item.pickI === null){
-      const s3 = document.createElement('span'); s3.textContent = 'Ответ не дан';
+      const s3 = document.createElement('span'); s3.className = 'noans'; s3.textContent = 'Ответ не дан';
       meta.appendChild(s3);
     }
     const rq = document.createElement('p'); rq.className = 'rq'; rq.textContent = q.q;
@@ -1215,7 +1316,7 @@ function buildReview(){
       const num = document.createElement('b'); num.textContent = (j+1) + '.';
       const txt = document.createElement('span'); txt.textContent = t;
       line.appendChild(num); line.appendChild(txt);
-      if(j === q.a - 1){ const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верно'; line.appendChild(tag); }
+      if(j === q.a - 1){ if(item.pickI !== null){ const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верно'; line.appendChild(tag); } else line.classList.add('miss'); }
       else if(item.wrong && item.pickI === j){ const tag = document.createElement('span'); tag.className = 'tag bad'; tag.textContent = 'ваш ответ'; line.appendChild(tag); }
       else line.classList.add('miss');
       ro.appendChild(line);
@@ -1276,6 +1377,149 @@ function openHistReview(i){
   show('review');
 }
 
+// ---- Банк заданий: все вопросы модуля по статусам ----
+let bankSel = new Set();
+function bankChip(key, label, n){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'bank-chip' + (bankSel.has(key) ? ' active' : '') +
+    (key === 'ok' ? ' chip-ok' : key === 'bad' ? ' chip-bad' : key === 'none' ? ' chip-none' : '');
+  b.textContent = label + ' · ' + n;
+  b.addEventListener('click', () => { if(bankSel.has(key)) bankSel.delete(key); else bankSel.add(key); renderBank(); });
+  return b;
+}
+// st: 1 — верно, 0 — неверно, undefined — нерешён; pick — индекс выбранного варианта (с нуля)
+function bankCard(q, st, pick){
+  const card = document.createElement('div');
+  card.className = 'bank-q ' + (st === 1 ? 'st-ok' : st === 0 ? 'st-bad' : 'st-none');
+  const meta = document.createElement('div'); meta.className = 'bmeta';
+  const s1 = document.createElement('span'); s1.textContent = 'Вопрос ' + q.n;
+  const s2 = document.createElement('span'); s2.textContent = 'Код ' + q.code;
+  meta.appendChild(s1); meta.appendChild(s2);
+  if(st === 0 && (pick === undefined || pick === null)){
+    const s3 = document.createElement('span'); s3.className = 'noans'; s3.textContent = 'Ответ не дан';
+    meta.appendChild(s3);
+  }
+  const p = document.createElement('p'); p.className = 'bq'; p.textContent = q.q;
+  const ro = document.createElement('div'); ro.className = 'ropts';
+  q.o.forEach((t, j) => {
+    const line = document.createElement('span');
+    const num = document.createElement('b'); num.textContent = (j + 1) + '.';
+    const txt = document.createElement('span'); txt.textContent = t;
+    line.appendChild(num); line.appendChild(txt);
+    if(st === 1){
+      if(j === q.a - 1){
+        const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верный ответ';
+        line.appendChild(tag);
+      } else line.classList.add('miss');
+    } else if(st === 0){
+      if(j === q.a - 1){
+        const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верный ответ';
+        line.appendChild(tag);
+      } else line.classList.add('miss');
+      if(pick !== undefined && pick !== null && j === pick && pick !== q.a - 1){
+        const tag = document.createElement('span'); tag.className = 'tag you'; tag.textContent = 'Ваш ответ';
+        line.appendChild(tag);
+      }
+    }
+    ro.appendChild(line);
+  });
+  card.appendChild(meta); card.appendChild(p); card.appendChild(ro);
+  return card;
+}
+function renderBank(){
+  const mod = getMod();
+  const st = loadStatus(MID);
+  const groups = {none: [], ok: [], bad: []};
+  mod.DATA.forEach(q => {
+    const v = st.answers[q.n];
+    groups[v === 1 ? 'ok' : v === 0 ? 'bad' : 'none'].push(q);
+  });
+  Object.keys(groups).forEach(k => groups[k].sort((x, y) => x.n - y.n));
+  $('bankTitle').textContent = mod.full || mod.title;
+    // Прогрессбар: серый — нерешённые, зелёный — верные, красный — неверные.
+  // Пока не выбрана ни одна категория, вся полоса притушена. Клик по сегменту
+  // переключает его категорию (как чипы), можно выбрать несколько сразу.
+  // Когда выбраны все три — список плоский по номеру, над списком заголовок «Все вопросы · N».
+  const pb = $('bankPb'); pb.innerHTML = '';
+  const total = mod.DATA.length;
+  const all = bankSel.size === 3;
+  const segDefs = [['none', groups.none.length], ['ok', groups.ok.length], ['bad', groups.bad.length]];
+  const visSum = segDefs.reduce((s, d) => s + d[1], 0);
+  segDefs.forEach(d => {
+    const key = d[0], n = d[1];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg' + (key === 'ok' ? ' ok' : key === 'bad' ? ' bad' : '');
+    if(!n){ b.style.display = 'none'; }
+    else {
+      b.style.width = (n / visSum * 100) + '%';
+      if(bankSel.size === 0 || !bankSel.has(key)) b.classList.add('dim');
+    }
+    b.setAttribute('aria-label', (key === 'none' ? 'Нерешённые' : key === 'ok' ? 'Верно' : 'Неверно') + ': ' + n + ' из ' + total);
+    b.addEventListener('click', () => {
+      if(bankSel.has(key)) bankSel.delete(key); else bankSel.add(key);
+      renderBank();
+    });
+    pb.appendChild(b);
+  });
+  const f = $('bankFilters'); f.innerHTML = '';
+  f.appendChild(bankChip('none', 'Нерешённые', groups.none.length));
+  f.appendChild(bankChip('ok', 'Верно', groups.ok.length));
+  f.appendChild(bankChip('bad', 'Неверно', groups.bad.length));
+  const wrap = $('bankGroups'); wrap.innerHTML = '';
+  let shown = 0;
+  if(!all){
+    [
+      ['none', 'Нерешённые', 'Ни разу не встречался в «Экзамене» и «Все вопросы».'],
+      ['ok', 'Верно', 'Начните решать задания и вопросы попадут сюда автоматически'],
+      ['bad', 'Неверно', 'Начните решать задания и вопросы попадут сюда автоматически']
+    ].filter(def => bankSel.size === 0 || bankSel.has(def[0])).forEach(def => {
+      const key = def[0], qs = groups[key];
+      const g = document.createElement('section');
+      g.className = 'bank-group g-' + key;
+      const h = document.createElement('h2');
+      h.textContent = def[1] + ' · ' + qs.length;
+      g.appendChild(h);
+      if(!qs.length){
+        const p = document.createElement('p'); p.className = 'bank-empty'; p.textContent = def[2];
+        g.appendChild(p);
+      } else {
+        const list = document.createElement('div'); list.className = 'bank-list';
+        qs.forEach(q => list.appendChild(bankCard(q, st.answers[q.n], st.picks ? st.picks[q.n] : undefined)));
+        g.appendChild(list);
+      }
+      wrap.appendChild(g);
+      shown++;
+    });
+    if(!shown){
+      const p = document.createElement('p'); p.className = 'bank-empty';
+      p.textContent = 'Начните решать задания и вопросы попадут сюда автоматически';
+      wrap.appendChild(p);
+    }
+  } else {
+    // Разделения нет: все (или отфильтрованные) вопросы одним списком по номеру вопроса.
+    // Заголовок «Все вопросы · N» оформлен как заголовки групп, но цветом оформления темы.
+    const flat = mod.DATA.filter(q => {
+      const v = st.answers[q.n];
+      const key = v === 1 ? 'ok' : v === 0 ? 'bad' : 'none';
+      return bankSel.size === 0 || bankSel.has(key);
+    });
+    const g = document.createElement('section'); g.className = 'bank-group g-all';
+    const h = document.createElement('h2'); h.textContent = 'Все вопросы · ' + mod.DATA.length;
+    g.appendChild(h);
+    if(!flat.length){
+      const p = document.createElement('p'); p.className = 'bank-empty';
+      p.textContent = 'Начните решать задания и вопросы попадут сюда автоматически';
+      g.appendChild(p);
+    } else {
+      const list = document.createElement('div'); list.className = 'bank-list';
+      flat.forEach(q => list.appendChild(bankCard(q, st.answers[q.n], st.picks ? st.picks[q.n] : undefined)));
+      g.appendChild(list);
+    }
+    wrap.appendChild(g);
+  }
+}
 // ---- Обработчики ----
 $('mAll').addEventListener('click', () => goQuiz('all'));
 $('mExam').addEventListener('click', () => goQuiz('exam'));
@@ -1287,10 +1531,22 @@ $('btnResetExam').addEventListener('click', () => {
   renderMenu();
 });
 $('mErr').addEventListener('click', () => goQuiz('errors'));
+$('btnBank').addEventListener('click', () => { location.hash = '#/m/' + MID + '/questions'; });
+$('btnBankBack').addEventListener('click', () => { location.hash = '#/m/' + MID; });
+$('btnBankReset').addEventListener('click', () => {
+  const title = (getMod() && (getMod().full || getMod().title)) || 'этого модуля';
+  if(confirm('Сбросить банк заданий модуля «' + title + '»?\n\nВся статистика будет обнулена: все вопросы станут нерешёнными, режим «Ошибки» и сохранённые результаты «Всех вопросов» будут очищены.')){
+    delJSON(statusKey(MID));
+    delJSON(progKey(MID));
+    saveWrong(MID, []);
+    bankSel.clear();
+    renderBank();
+  }
+});
 $('btnToHome').addEventListener('click', () => { location.hash = '#/'; });
 $('btnResetErr').addEventListener('click', () => {
   if(!loadWrong(MID).length) return;
-  if(confirm('Удалить все накопленные ошибки модуля «' + getMod().title + '»?')){ saveWrong(MID, []); renderMenu(); }
+  if(confirm('Удалить все накопленные ошибки модуля «' + getMod().title + '»?')){ saveWrong(MID, []); clearWrongStatus(MID); renderMenu(); }
 });
 $('btnResetProg').addEventListener('click', () => {
   if(!loadProg(MID)) return;
