@@ -1490,7 +1490,7 @@ function startQuiz(mid, m){
       }
       // возврат к незавершённому экзамену
       queue = st.qIds.map(id => byId[id]);
-      examPicks = st.picks.slice();
+      examPicks = st.picks.map(p => (typeof p === 'number' && p >= 0) ? p : null);
       idx = Math.max(0, examPicks.findIndex(p => p === null) === -1 ? 0 : examPicks.findIndex(p => p === null));
       session = new Array(queue.length).fill(null);
       examStart = st.startedAt; deadline = st.deadline;
@@ -1676,10 +1676,14 @@ function finish(){
   show('result');
 }
 
+// Выбор считается «данным» только если это валидный номер варианта (0..N-1);
+// null, undefined, -1 и прочее — «ответ не дан»: правильный ответ в разборе не показывается.
+function reviewPick(pi, n){ return (typeof pi === 'number' && pi >= 0 && pi < n) ? pi : null; }
 function buildReview(){
   const list = $('reviewList'); list.innerHTML = '';
   lastReview.forEach(item => {
     const q = item.q;
+    const pickI = reviewPick(item.pickI, q.o.length);
     const div = document.createElement('div');
     div.className = 'review-item' + (item.wrong ? ' wrong' : '');
     const meta = document.createElement('div'); meta.className = 'rmeta';
@@ -1687,7 +1691,7 @@ function buildReview(){
     const s2 = document.createElement('span'); s2.textContent = 'Код ' + q.code;
     meta.appendChild(s1); meta.appendChild(s2);
     div.appendChild(makeFavStar(q.n));
-    if(item.wrong && item.pickI === null){
+    if(item.wrong && pickI === null){
       const s3 = document.createElement('span'); s3.className = 'noans'; s3.textContent = 'Ответ не дан';
       meta.appendChild(s3);
     }
@@ -1698,8 +1702,8 @@ function buildReview(){
       const num = document.createElement('b'); num.textContent = (j+1) + '.';
       const txt = document.createElement('span'); txt.textContent = t;
       line.appendChild(num); line.appendChild(txt);
-      if(j === q.a - 1){ if(item.pickI !== null){ const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верно'; line.appendChild(tag); } else line.classList.add('miss'); }
-      else if(item.wrong && item.pickI === j){ const tag = document.createElement('span'); tag.className = 'tag bad'; tag.textContent = 'ваш ответ'; line.appendChild(tag); }
+      if(j === q.a - 1){ if(pickI !== null){ const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верно'; line.appendChild(tag); } else line.classList.add('miss'); }
+      else if(item.wrong && pickI === j){ const tag = document.createElement('span'); tag.className = 'tag bad'; tag.textContent = 'ваш ответ'; line.appendChild(tag); }
       else line.classList.add('miss');
       ro.appendChild(line);
     });
@@ -1829,7 +1833,8 @@ function openHistReview(i){
   const byId = {}; getMod().DATA.forEach(q => byId[q.n] = q);
   lastReview = it.review.filter(r => byId[r.n]).map(r => {
     const q = byId[r.n];
-    return {q: q, pickI: r.pickI, wrong: (r.pickI === null || r.pickI + 1 !== q.a)};
+    const pi = reviewPick(r.pickI, q.o.length);
+    return {q: q, pickI: pi, wrong: (pi === null || pi + 1 !== q.a)};
   });
   reviewBack = 'menu';
   const no = items.length - i;
@@ -1863,7 +1868,10 @@ function bankCard(q, st, pick){
   const s2 = document.createElement('span'); s2.textContent = 'Код ' + q.code;
   meta.appendChild(s1); meta.appendChild(s2);
   card.appendChild(makeFavStar(q.n));
-  if(st === 0 && (pick === undefined || pick === null)){
+  // Выбор считается «данным» только если это валидный номер варианта (0..N-1);
+  // null, undefined, -1 и прочее — «ответ не дан»: правильный ответ в банке не показывается.
+  const pk = reviewPick(pick, q.o.length);
+  if(st === 0 && pk === null){
     const s3 = document.createElement('span'); s3.className = 'noans'; s3.textContent = 'Ответ не дан';
     meta.appendChild(s3);
   }
@@ -1881,10 +1889,12 @@ function bankCard(q, st, pick){
       } else line.classList.add('miss');
     } else if(st === 0){
       if(j === q.a - 1){
-        const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верный ответ';
-        line.appendChild(tag);
+        if(pk !== null){
+          const tag = document.createElement('span'); tag.className = 'tag good'; tag.textContent = 'верный ответ';
+          line.appendChild(tag);
+        } else line.classList.add('miss');
       } else line.classList.add('miss');
-      if(pick !== undefined && pick !== null && j === pick && pick !== q.a - 1){
+      if(pk !== null && j === pk && pk !== q.a - 1){
         const tag = document.createElement('span'); tag.className = 'tag you'; tag.textContent = 'Ваш ответ';
         line.appendChild(tag);
       }
