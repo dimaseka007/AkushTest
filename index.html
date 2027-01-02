@@ -104,7 +104,7 @@
   @media(min-width:700px){ .pm-row{grid-template-columns:repeat(2,1fr)} }
   @media(min-width:1080px){
     .pm-row{grid-template-columns:repeat(4,1fr)}
-    main:has(#home:not([hidden]), #menu:not([hidden])){max-width:1180px}
+    main:has(#home:not([hidden]), #menu:not([hidden]), #questions:not([hidden]), #favourites:not([hidden])){max-width:1180px}
   }
   .mode-card{appearance:none; text-align:center; display:flex; flex-direction:column; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
     padding:20px 18px; cursor:pointer; font:inherit; color:inherit; transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; position:relative}
@@ -116,6 +116,7 @@
   .card-meta{margin-top:8px; color:var(--muted); font-size:13px}
   .card-meta .meta-q{color:var(--teal-d); font-weight:700}
   .card-meta .meta-e{color:var(--red); font-weight:700}
+  .card-meta .meta-timer{color:inherit; font-weight:700; font-variant-numeric:tabular-nums}
   .spec-heading{margin:6px 0 10px; font-size:15px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em}
   .mode-card .count{position:absolute; top:16px; right:16px; background:var(--teal-l); color:var(--teal-d); font-weight:700; border-radius:999px; padding:3px 10px; font-size:13px}
   .mode-card.danger .count{background:var(--red-l); color:var(--red)}
@@ -136,6 +137,12 @@
   .theme-dot.sel{box-shadow:0 0 0 2px var(--ink)}
   .mode-card.locked{opacity:.55; cursor:default}
   .mode-card.locked:hover{transform:none; box-shadow:none; border-color:var(--line)}
+  /* Активный незавершённый экзамен модуля: карточка на главной подсвечена; когда осталось меньше 25% времени — горит красным */
+  .mode-card.exam-live{border-color:var(--teal); background:var(--teal-l); box-shadow:inset 0 0 0 3px var(--teal-l)}
+  .mode-card.exam-live:hover{transform:translateY(-3px); border-color:var(--teal-d); box-shadow:inset 0 0 0 3px var(--teal-l), 0 10px 24px rgba(35,48,70,.14)}
+  .mode-card.exam-urgent{border-color:var(--red); border-width:2px; background:var(--red-l); box-shadow:inset 0 0 0 3px var(--red-l)}
+  .mode-card.exam-urgent:hover{transform:translateY(-3px); box-shadow:inset 0 0 0 3px var(--red-l), 0 10px 24px rgba(35,48,70,.14)}
+  .mode-card.exam-urgent .meta-timer{color:var(--red)}
   .hint{color:var(--muted); font-size:13px; margin-top:22px}
   .hint code{background:var(--teal-l); border-radius:6px; padding:1px 6px}
   .hint.hint-center{text-align:center}
@@ -192,7 +199,7 @@
   .score.ok{color:var(--teal-d)} .score.bad{color:var(--red)}
   .rescard p{color:var(--muted); margin:4px 0 18px}
   .res-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
-  .review-item{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:12px}
+  .review-item{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 56px 16px 18px; margin-bottom:12px; position:relative}
   .review-item.wrong{border-color:#eec7be; background:#fffaf8}
   .review-item .rmeta{font-size:13px; color:var(--muted); margin-bottom:6px; display:flex; gap:10px; flex-wrap:wrap}
   .review-item .rmeta .noans{color:var(--red); font-weight:700}
@@ -216,11 +223,21 @@
   .hist-item .hi-meta{display:flex; gap:14px; flex-wrap:wrap; color:var(--muted); font-size:14px; margin-top:3px}
   .hist-rev{flex:none; display:inline-flex; align-items:center; gap:6px; padding:10px 14px}
   .hist-rev svg{flex:none}
+  .hist-filters{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px}
+  .hist-filters[hidden]{display:none}
+  .hist-fav{appearance:none; flex:none; width:40px; height:40px; border-radius:50%;
+    border:1px solid var(--line); background:var(--teal-l); color:var(--muted); cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; transition:transform .15s ease}
+  .hist-fav:hover{transform:scale(1.1)}
+  .hist-fav:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  .hist-fav.on{color:#eab308}
+  .hist-fav.on svg path{fill:currentColor}
+  .hist-fav svg{pointer-events:none}
+  .hist-fav.dim{opacity:.45; pointer-events:none}
+  .hist-empty{color:var(--muted); font-size:15px; padding:6px 2px}
   footer.note{color:var(--muted); font-size:12px; text-align:center; margin-top:30px}
   @media(prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
 
-  /* Страница Банка заданий: расширенные границы */
-  main:has(#questions:not([hidden])){max-width:1320px}
   /* ---- Банк заданий ---- */
   :root{ --bank-none-l:#f0f2f6; --bank-none-b:#c6cedb; }
   body[data-night="1"]{ --bank-none-l:#202936; --bank-none-b:#4a5566; }
@@ -235,6 +252,7 @@
   .bank-chip.chip-ok.active{background:var(--green); border-color:var(--green)}
   .bank-chip.chip-bad.active{background:var(--red); border-color:var(--red)}
   .bank-chip.chip-none.active{background:var(--muted); border-color:var(--muted)}
+  .bank-chip.chip-fav.active{background:#eab308; border-color:#eab308; color:#3f2d00}
   .bank-pb{display:flex; gap:2px; height:18px; margin:0 0 20px; border-radius:999px; overflow:hidden}
   .bank-pb .seg{appearance:none; border:none; padding:0; font:inherit; height:100%; background:var(--muted);
     cursor:pointer; transition:width .35s ease, opacity .15s ease}
@@ -248,10 +266,9 @@
   .g-none h2{color:var(--muted)}
   .g-ok h2{color:var(--green)}
   .g-bad h2{color:var(--red)}
-  .g-all h2{color:var(--teal)}
   .bank-list{display:grid; gap:10px}
   .bank-empty{margin:0 0 4px; font-weight:700; font-size:16px; color:var(--ink)}
-  .bank-q{background:var(--card); border:1px solid var(--line); border-left-width:5px; border-radius:12px; padding:14px 16px}
+  .bank-q{background:var(--card); border:1px solid var(--line); border-left-width:5px; border-radius:12px; padding:14px 56px 14px 16px; position:relative}
   .bank-q .bmeta{font-size:13px; color:var(--muted); display:flex; gap:10px; margin-bottom:6px}
   .bank-q .bq{margin:0 0 10px; font-weight:600; color:var(--ink)}
   .bank-q .ropts{font-size:15px}
@@ -263,6 +280,71 @@
   .bank-q.st-none{border-left-color:var(--bank-none-b); background:var(--bank-none-l)}
   .bank-q.st-ok{border-left-color:var(--green); background:var(--green-l)}
   .bank-q.st-bad{border-left-color:var(--red); background:var(--red-l)}
+
+  /* ---- Разделённая кнопка «Банк заданий | Избранное» ---- */
+  /* Колонки и зазор те же, что у карточек режимов: на широких экранах
+     «Банк заданий» накрывает колонки «Все вопросы» + «Экзамен»,
+     «Избранное» — колонку «Ошибки», границы совпадают по вертикали */
+  .bank-split{display:grid; width:100%; gap:14px; grid-template-columns:1fr}
+  .bank-split .btn{margin:0; min-width:0; border-radius:16px;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap}
+  .bank-split .btn.locked{opacity:.55; cursor:not-allowed; filter:saturate(.55)}
+  .bank-split .btn.locked:hover{transform:none}
+  @media(min-width:680px){
+    .bank-split{grid-column:1/-1; grid-template-columns:repeat(3,1fr)}
+    #btnBank{grid-column:1/3}
+    #btnFav{grid-column:3}
+  }
+  /* ---- Подсказка «недоступно во время экзамена» ---- */
+  .menu-toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(12px);
+    background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:14px;
+    padding:12px 18px; font-size:14px; box-shadow:0 10px 28px rgba(20,30,45,.18);
+    max-width:min(92vw, 560px); text-align:center; opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease; z-index:60}
+  .menu-toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+  .menu-toast.exam-warn{background:var(--red-l); border-color:var(--red); border-width:2px; box-shadow:inset 0 0 0 3px var(--red-l), 0 10px 28px rgba(20,30,45,.20); color:var(--ink)}
+  /* Уведомление живёт, пока его не закроют крестиком или свайпом */
+  .menu-toast.exam-warn{display:flex; align-items:center; gap:12px; text-align:left; padding:12px 14px 12px 18px}
+  .menu-toast.exam-warn.on{pointer-events:auto}
+  .exam-toast-text{flex:1 1 auto; font-variant-numeric:tabular-nums}
+  .exam-toast-close{flex:none; width:30px; height:30px; border-radius:50%; border:none; outline:none; background:transparent; color:var(--ink); cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; font-size:18px; line-height:1}
+  .exam-toast-close:hover{background:var(--red); color:#fff}
+  .exam-toast-close:active{transform:scale(.94)}
+  /* ---- Кнопка «наверх» (не видна в тестах) ---- */
+  #toTop{position:fixed; right:22px; bottom:22px; width:46px; height:46px; border-radius:50%;
+    border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 22px rgba(20,30,45,.16); opacity:0; pointer-events:none;
+    transform:translateY(10px); transition:opacity .25s ease, transform .25s ease; z-index:55}
+  #toTop.on{opacity:1; pointer-events:auto; transform:translateY(0)}
+  #toTop:hover{border-color:var(--teal); color:var(--teal-d); background:var(--teal-l)}
+  @media (max-width:640px){ #toTop{right:14px; bottom:14px; width:42px; height:42px} }
+  /* ---- Звезда «в избранное» в карточке вопроса ---- */
+  .qcard{position:relative}
+  #qcard .qmeta{padding-right:56px}
+  .fav-star{position:absolute; top:12px; right:12px; width:40px; height:40px; border-radius:50%;
+    border:1px solid var(--line); background:var(--teal-l); color:var(--teal-d); cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; transition:transform .15s ease}
+  .fav-star:hover{transform:scale(1.1)}
+  .fav-star:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  .fav-star.on{color:#eab308}
+  .fav-star.on svg path{fill:currentColor}
+  .fav-star svg{pointer-events:none}
+  /* ---- Страница избранного ---- */
+  #favList{display:grid; gap:12px; margin-top:18px}
+  .fav-rm{margin-left:auto; width:34px; height:34px; border-radius:50%; border:1px solid var(--line);
+    background:var(--teal-l); color:var(--teal-d); cursor:pointer; flex:none;
+    display:inline-flex; align-items:center; justify-content:center; transition:transform .15s ease}
+  .fav-rm:hover{transform:scale(1.1)}
+  .fav-rm:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+  .fav-rm.on{color:#eab308}
+  .fav-rm.on svg path{fill:currentColor}
+  .fav-rm svg{pointer-events:none}
+.bank-q .fav-star{width:34px; height:34px; top:10px; right:10px}
+.review-item .fav-star{width:34px; height:34px; top:10px; right:10px}
+  .fav-head{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .fav-head h1{margin:4px 0 8px}
+  .fav-chips{margin-left:0; margin-top:0}
 </style>
 </head>
 <body>
@@ -303,7 +385,10 @@
     <h1>Тренажер для подготовки к экзамену</h1>
     <p class="lead">Три режима тренировки: разбор всех вопросов с мгновенной проверкой, имитация экзамена и работа над ошибками.</p>
     <div class="bank-entry">
-      <button class="btn primary" id="btnBank" type="button">Банк заданий</button>
+      <div class="bank-split">
+        <button class="btn primary split-l" id="btnBank" type="button">Банк заданий</button>
+        <button class="btn primary split-r" id="btnFav" type="button" title="Избранные вопросы модуля">Избранное</button>
+      </div>
     </div>
     <div class="modes">
       <button class="mode-card" id="mAll" type="button">
@@ -332,7 +417,9 @@
     </div>
     <div id="histWrap" hidden>
       <h2>История экзаменов</h2>
+      <div id="histFilters" class="hist-filters" hidden></div>
       <div id="histList"></div>
+      <button class="btn" id="btnHistAll" type="button" hidden>Показать все</button>
     </div>
     <p class="hint hint-center">Экзамены и ошибки каждого модуля хранятся отдельно и только в этом браузере.</p>
   </section>
@@ -346,13 +433,14 @@
     </div>
     <div class="bar"><i id="barFill"></i></div>
     <div class="qcard" id="qcard">
+      <button class="fav-star" id="btnFavQ" type="button" title="Добавить в избранное" aria-label="Добавить в избранное" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
       <div class="qmeta"><span id="qNum">Вопрос 1 из 300</span><span id="qCode"></span></div>
       <p class="qtext" id="qText"></p>
       <div class="opts" id="opts"></div>
       <div class="feedback" id="fb"></div>
       <div class="nav"><button class="btn primary" id="btnNext" type="button" disabled>Далее →</button></div>
     </div>
-    <p class="hint kb-hint">Клавиши <code>1–4</code> — выбор ответа, <code>Enter</code> — дальше.</p>
+    <p class="hint kb-hint">Клавиши <code>1–4</code> — выбор ответа, <code>Enter</code> — дальше, <code>F</code> — добавить в избранное.</p>
   </section>
 
 <section id="result" hidden>
@@ -396,6 +484,25 @@
     <div class="bank-pb" id="bankPb" role="group" aria-label="Прогресс банка заданий"></div>
     <div class="bank-filters" id="bankFilters"></div>
     <div id="bankGroups"></div>
+  </section>
+
+  <section id="favourites" hidden>
+    <div class="quiz-head">
+      <button class="btn" id="btnFavBack" type="button">← К модулю</button>
+      <span class="mode-title" id="favTitle">Избранное</span>
+      <button class="btn" id="btnFavReset" type="button" style="margin-left:auto">Сбросить избранное</button>
+    </div>
+    <div class="fav-head">
+      <h1>Избранное</h1>
+    </div>
+    <div class="chips fav-chips"><span>В избранном: <b id="favCount">0</b></span></div>
+    <div id="favList"></div>
+    <div id="favEmpty" class="empty" hidden>
+      <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z" fill="#eab308" stroke="#eab308" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <h2>В избранном пока ничего нет</h2>
+      <p>Во время решения заданий нажимайте на звездочку и оно окажется здесь</p>
+      <div class="res-actions" style="margin-top:16px"><button class="btn primary" id="btnFavMenu" type="button">← К модулю</button></div>
+    </div>
   </section><script>
 // ============================================================
 //  РЕЕСТР МОДУЛЕЙ + ЗАГРУЗЧИК ФАЙЛОВ ДАННЫХ
@@ -701,6 +808,95 @@ function loadProg(mid){
   const p = loadJSON(progKey(mid));
   return (p && Array.isArray(p.qIds) && Array.isArray(p.session) && Number.isInteger(p.idx)) ? p : null;
 }
+function isExamActive(mid){
+  const s = loadExamState(mid);
+  return !!(s && Date.now() < s.deadline);
+}
+let toastTid = null;
+// Всплывающее уведомление «До конца экзамена N минут» — появляется на любой странице,
+// когда до конца активного экзамена остаётся меньше 25% времени.
+// Оформление — как у красной плитки модуля. Показывается один раз за загрузку страницы на каждый экзамен.
+// Уведомление никуда не пропадает само: живёт, пока его не закроют крестиком или свайпом.
+// Показ привязан ко времени экзамена: срабатывает в момент, когда на таймере
+// остаётся меньше 25% общего времени, и обновляет остаток посекундно.
+// urgentNotified гарантирует, что на каждый экзамен уведомление покажется один раз за загрузку страницы.
+let toastExamMid = null;
+const urgentNotified = new Set();
+function examToastText(mid, st){
+  const mod = MODULE_BY_ID[mid];
+  const title = mod ? (mod.title || mod.code || '') : '';
+  return 'До конца экзамена ' + title + ' осталось ' + examCountdownText(st.deadline - Date.now());
+}
+function examUrgentToast(mid){
+  if(urgentNotified.has(mid)) return;
+  const st = loadExamState(mid);
+  if(!st || st.deadline <= st.startedAt || Date.now() >= st.deadline) return;
+  if((st.deadline - Date.now()) >= (st.deadline - st.startedAt) * 0.25) return;
+  urgentNotified.add(mid);
+  const t = $('examToast'); if(!t) return;
+  const el = t.querySelector('.exam-toast-text');
+  if(el) el.textContent = examToastText(mid, st);
+  toastExamMid = mid;
+  t.style.transform = '';
+  t.classList.add('on');
+}
+function hideExamToast(){
+  const t = $('examToast');
+  if(t) t.classList.remove('on');
+  toastExamMid = null;
+}
+// Посекундная сверка остатка в ритме таймера экзамена: показывает уведомление
+// сразу при переходе порога и тикает «осталось ММ:СС» в открытом тосте.
+function examToastTick(){
+  const t = $('examToast');
+  if(toastExamMid){
+    const st = loadExamState(toastExamMid);
+    if(!st || st.deadline <= st.startedAt || st.deadline <= Date.now()){
+      hideExamToast();
+    } else {
+      const el = t.querySelector('.exam-toast-text');
+      if(el) el.textContent = examToastText(toastExamMid, st);
+    }
+  }
+  MODULES.forEach(mod => {
+    const st = loadExamState(mod.id);
+    if(st && st.deadline > st.startedAt && Date.now() < st.deadline &&
+       (st.deadline - Date.now()) < (st.deadline - st.startedAt) * 0.25){
+      examUrgentToast(mod.id);
+    }
+  });
+}
+setInterval(examToastTick, 1000);
+// Крестик и свайп: закрыть уведомление можно кнопкой или жестом влево/вправо.
+function initExamToast(){
+  const t = $('examToast'); if(!t) return;
+  const btn = t.querySelector('.exam-toast-close');
+  if(btn) btn.addEventListener('click', hideExamToast);
+  let sx = 0, dx = 0, active = false;
+  t.addEventListener('touchstart', e => {
+    if(!t.classList.contains('on')) return;
+    active = true; sx = e.touches[0].clientX; dx = 0;
+  }, {passive:true});
+  t.addEventListener('touchmove', e => {
+    if(!active) return;
+    dx = e.touches[0].clientX - sx;
+    t.style.transform = 'translateX(calc(-50% + ' + Math.round(dx * 0.6) + 'px))';
+  }, {passive:true});
+  const release = () => {
+    if(!active) return; active = false;
+    const d = dx; dx = 0;
+    t.style.transform = '';
+    if(Math.abs(d) > 60) hideExamToast();
+  };
+  t.addEventListener('touchend', release);
+  t.addEventListener('touchcancel', release);
+}
+function menuToast(text){
+  const t = $('menuToast'); if(!t) return;
+  t.textContent = text; t.classList.add('on');
+  if(toastTid) clearTimeout(toastTid);
+  toastTid = setTimeout(() => t.classList.remove('on'), 3500);
+}
 function loadExamState(mid){
   const s = loadJSON(examKey(mid));
   return (s && Array.isArray(s.qIds) && Array.isArray(s.picks) && s.startedAt && s.deadline) ? s : null;
@@ -784,12 +980,32 @@ function updateTimer(){
   const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
   const m = Math.floor(left / 60), s = left % 60;
   $('cTime').textContent = m + ':' + String(s).padStart(2, '0');
-  $('cTime').style.color = (left <= 300) ? 'var(--red)' : '';
+  // Красным таймер горит только в красной зоне: осталось меньше 25% общего времени экзамена
+  const totalMs = deadline - examStart;
+  const urgent = totalMs > 0 && (deadline - Date.now()) < totalMs * 0.25;
+  $('cTime').style.color = urgent ? 'var(--red)' : '';
+  if(urgent) examUrgentToast(MID);
   if(left <= 0){ stopTimer(); finish(); }
 }
 
 function shuffle(arr){ const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function show(sec){ ['home','menu','quiz','result','review','emptyErr','questions'].forEach(s => { $(s).hidden = (s !== sec); }); window.scrollTo(0,0); }
+let curSection = 'home';
+function show(sec){
+  ['home','menu','quiz','result','review','emptyErr','questions','favourites'].forEach(s => { $(s).hidden = (s !== sec); });
+  curSection = sec;
+  window.scrollTo(0,0);
+  updateToTop();
+}
+// Кнопка «наверх»: видна на всех страницах, кроме тестов (экзамен/прохождение), и только после прокрутки
+function updateToTop(){
+  const b = $('toTop');
+  if(!b) return;
+  const scrolled = (window.scrollY || document.documentElement.scrollTop || 0) > 320;
+  b.classList.toggle('on', curSection !== 'quiz' && scrolled);
+}
+window.addEventListener('scroll', updateToTop, {passive:true});
+document.addEventListener('DOMContentLoaded', updateToTop);
+if(document.readyState !== 'loading') updateToTop();
 
 // ---- Оценка за экзамен: по grading модуля; нет своего — стандарт ----
 function gradeOf(pct, mod){
@@ -808,6 +1024,7 @@ function fmtDur(sec){ const m = Math.floor(sec/60), s = sec%60; return (m ? m + 
 // #/m/<id>                - страница модуля (режимы тренировки + история экзаменов)
 // #/m/<id>/quiz/<режим>   - прохождение: all | exam | errors
 // #/m/<id>/history/<№>    - разбор экзамена по его хронологическому номеру
+// #/m/<id>/favourites     - избранные вопросы модуля
 function parseHash(){
   const parts = (location.hash || '#/').replace(/^#\/?/, '').split('/').filter(Boolean);
   if(parts[0] === 'm' && parts[1]){
@@ -815,6 +1032,7 @@ function parseHash(){
     if(mod && mod.DATA.length){
       if(parts[2] === 'quiz' && ['all','exam','errors'].includes(parts[3])) return {page:'quiz', mid:parts[1], mode:parts[3]};
       if(parts[2] === 'questions') return {page:'questions', mid:parts[1]};
+      if(parts[2] === 'favourites') return {page:'favourites', mid:parts[1]};
       if(parts[2] === 'history' && parts[3] && /^\d+$/.test(parts[3])) return {page:'history', mid:parts[1], n:+parts[3]};
       return {page:'menu', mid:parts[1]};
     }
@@ -833,7 +1051,8 @@ function route(){
       if(idx >= 0 && idx < items.length) openHistReview(idx);
       else { renderMenu(); show('menu'); }
     }
-    else if(r.page === 'questions'){ bankSel.clear(); MID = r.mid; renderBank(); show('questions'); }
+    else if(r.page === 'questions'){ bankSel.clear(); bankFavOnly = false; MID = r.mid; renderBank(); show('questions'); }
+    else if(r.page === 'favourites'){ MID = r.mid; renderFav(); show('favourites'); }
     else { renderHome(); show('home'); }
   }
 }
@@ -844,6 +1063,14 @@ function errWord(n){
   if (m10 === 1 && m100 !== 11) return 'ошибка';
   if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'ошибки';
   return 'ошибок';
+}
+
+// Формат обратного отсчёта экзамена: ММ:СС, а при часе и больше — Ч:ММ:СС.
+function examCountdownText(ms){
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const p = v => String(v).padStart(2, '0');
+  return (h ? h + ':' : '') + p(m) + ':' + p(sec);
 }
 
 function qWord(n){
@@ -963,22 +1190,74 @@ function renderHome(){
     const left = hasProg ? n - prog.idx : n;
     const card = document.createElement(n ? 'button' : 'div');
     if(n) card.type = 'button'; else card.setAttribute('aria-disabled', 'true');
-    card.className = 'mode-card' + (n ? '' : ' locked');
+    const exSt = loadExamState(mod.id);
+    const exLive = !!(exSt && exSt.deadline > exSt.startedAt && Date.now() < exSt.deadline);
+    const exTotal = exLive ? (exSt.deadline - exSt.startedAt) : 0;
+    const exUrgent = exLive && (exSt.deadline - Date.now()) < exTotal * 0.25;
+    card.className = 'mode-card' + (n ? '' : ' locked') + (exLive ? ' exam-live' : '') + (exUrgent ? ' exam-urgent' : '');
+    card.dataset.mid = mod.id;
+    if(exUrgent) examUrgentToast(mod.id);
     const label = n ? (mod.title || 'Модуль') : 'Скоро';
     card.innerHTML =
       '<span class="badge"><span>' + label + '</span></span>' +
       '<h2></h2><p></p><div class="card-meta"></div>';
     card.querySelector('h2').textContent = mod.code || mod.title;
     card.querySelector('p').textContent = mod.fullName || mod.title;
-    card.querySelector('.card-meta').innerHTML =
-      n ? '<span class="meta-q">' + left + '</span> ' + qWord(left) + (errs ? ' · <span class="meta-e">' + errs + '</span> ' + errWord(errs) : '') : 'Раздел готовится.';
+    if(exLive){
+      card.querySelector('.card-meta').innerHTML =
+        'Экзамен, <span class="meta-timer" data-mid="' + mod.id + '">' + examCountdownText(exSt.deadline - Date.now()) + '</span>';
+    } else {
+      card.querySelector('.card-meta').innerHTML =
+        n ? '<span class="meta-q">' + left + '</span> ' + qWord(left) + (errs ? ' · <span class="meta-e">' + errs + '</span> ' + errWord(errs) : '') : 'Раздел готовится.';
+    }
     if(n) card.addEventListener('click', () => { location.hash = '#/m/' + mod.id; });
     row.appendChild(card);
   });
 }
 
+// ---- Обновление подсветки карточек на главной по текущему времени экзамена:
+// вызывается секундным тиком, чтобы цвет карточки менялся вместе с таймером.
+function updateExamHighlight(){
+  if(curSection !== 'home') return;
+  let liveChanged = false;
+  document.querySelectorAll('#moduleList .mode-card[data-mid]').forEach(card => {
+    const st = loadExamState(card.dataset.mid);
+    const live = !!(st && st.deadline > st.startedAt && Date.now() < st.deadline);
+    const total = live ? (st.deadline - st.startedAt) : 0;
+    const urgent = live && (st.deadline - Date.now()) < total * 0.25;
+    const wasUrgent = card.classList.contains('exam-urgent');
+    const wasLive = card.classList.contains('exam-live');
+    card.classList.toggle('exam-live', live);
+    card.classList.toggle('exam-urgent', urgent);
+    if(urgent && !wasUrgent) examUrgentToast(card.dataset.mid);
+    if(wasLive !== live) liveChanged = true;
+  });
+  if(liveChanged) renderHome();
+}
+// ---- Тик обратного отсчёта на карточках главной: раз в секунду обновляем
+// «Экзамен, ММ:СС». Цвет карточки привязан ко времени экзамена: классы
+// exam-live/exam-urgent переключает тот же секундный тик — подсветка
+// гаснет/краснеет ровно в момент перехода порога таймером, без отдельной проверки.
+// Когда время вышло, карточка возвращается к обычному виду.
+function tickExamCardTimer(){
+  if(curSection !== 'home') return;
+  updateExamHighlight();
+  let expired = false;
+  document.querySelectorAll('#moduleList .mode-card.exam-live[data-mid]').forEach(card => {
+    const st = loadExamState(card.dataset.mid);
+    if(!st || st.deadline <= Date.now()){ expired = true; return; }
+    const urgent = (st.deadline - Date.now()) < (st.deadline - st.startedAt) * 0.25;
+    card.classList.toggle('exam-urgent', urgent);
+    const el = card.querySelector('.meta-timer');
+    if(el) el.textContent = examCountdownText(st.deadline - Date.now());
+  });
+  if(expired) renderHome();
+}
+setInterval(tickExamCardTimer, 1000);
+
 // ---- Страница модуля ----
 function renderMenu(){
+  histExpanded = false; histFavOnly = false; histGrades.clear();
   const mod = MODULE_BY_ID[MID];
   const n = mod.DATA.length;
   const ex = Math.min(mod.examCount, n);
@@ -1005,7 +1284,14 @@ function renderMenu(){
   $('errBadge').textContent = loadWrong(MID).length;
   const exSt = loadExamState(MID);
   $('btnResetExam').hidden = !(exSt && Date.now() < exSt.deadline);
+  const examActive = !!(st && Date.now() < st.deadline);
+  ['btnBank','btnFav'].forEach(id => {
+    const b = $(id); if(!b) return;
+    b.classList.toggle('locked', examActive);
+    b.setAttribute('aria-disabled', examActive ? 'true' : 'false');
+  });
   $('btnResetErr').hidden = !loadWrong(MID).length;
+  histExpanded = false;
   renderHistory();
 }
 
@@ -1073,8 +1359,102 @@ function goQuiz(m){
   if(location.hash === h) route(); else location.hash = h;
 }
 
+// ---- Избранное: отмеченные звёздочкой вопросы модуля ----
+const STAR_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+// Параметр избранного у задания: fav = 0 по умолчанию, fav = 1 после активации.
+// В хранилище модуля он представлен множеством номеров вопросов с fav = 1.
+function favKey(mid){ return 'akushspb_fav_' + mid + '_v1'; }
+function loadFav(mid){
+  const v = loadJSON(favKey(mid));
+  const s = new Set();
+  if(v && Array.isArray(v.list)) v.list.forEach(n => { if(Number.isInteger(n)) s.add(n); });
+  return s;
+}
+function saveFav(mid, s){ saveJSON(favKey(mid), {list: Array.from(s).sort((a, b) => a - b)}); }
+function toggleFav(mid, n){
+  const s = loadFav(mid);
+  let on;
+  if(s.has(n)){ s.delete(n); on = false; } else { s.add(n); on = true; }
+  saveFav(mid, s);
+  return on;
+}
+function favStarState(btn, on){
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.title = on ? 'Убрать из избранного' : 'Добавить в избранное';
+  btn.setAttribute('aria-label', btn.title);
+}
+// Звезда на карточке задания — лишь индикатор параметра fav (0/1):
+// горит — fav = 1, не горит — fav = 0. Клик всегда переключает параметр.
+// На экзамене действует особое правило (см. examFake ниже).
+function makeFavStar(n){
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'fav-star';
+  btn.innerHTML = STAR_SVG;
+  favStarState(btn, loadFav(MID).has(n));
+  btn.addEventListener('click', () => {
+    favStarState(btn, toggleFav(MID, n));
+    // В банке заданий после переключения звезды обновляем счётчик на чипе
+    // «Избранное» и список (при включённом фильтре — сразу убираем/добавляем вопрос).
+    const qSec = $('questions');
+    if(qSec && !qSec.hidden) renderBank();
+  });
+  return btn;
+}
+// Во время экзамена избранные вопросы не подсвечиваются: звезда изначально
+// выключена. Нажатия по вопросу, который был в избранном ещё до экзамена,
+// меняют только вид звезды — сама избранность не сбрасывается.
+let examFake = {vis: new Set(), added: new Set()};
+function examResetFake(){ examFake = {vis: new Set(), added: new Set()}; }
+function quizFavOn(n){
+  if(mode === 'exam') return examFake.vis.has(n);
+  return loadFav(MID).has(n);
+}
+function renderFav(){
+  const mod = getMod();
+  $('favTitle').textContent = mod.full || mod.title;
+  const favs = loadFav(MID);
+  const byId = {}; mod.DATA.forEach(q => byId[q.n] = q);
+  const list = Array.from(favs).filter(n => byId[n]).sort((a, b) => a - b);
+  $('favCount').textContent = list.length;
+  const box = $('favList'); box.innerHTML = '';
+  $('favEmpty').hidden = list.length > 0;
+  list.forEach(n => {
+    const q = byId[n];
+    const card = document.createElement('div'); card.className = 'bank-q st-none';
+    const meta = document.createElement('div'); meta.className = 'bmeta';
+    const s1 = document.createElement('span'); s1.textContent = 'Вопрос ' + q.n;
+    const s2 = document.createElement('span'); s2.textContent = 'Код ' + q.code;
+    const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'fav-rm on';
+    rm.setAttribute('aria-label', 'Убрать из избранного');
+    rm.innerHTML = STAR_SVG;
+    rm.addEventListener('click', () => {
+      const on = toggleFav(MID, q.n);
+      // Список не перестраиваем: вопрос пропадает из избранного
+      // только после выхода со страницы или перезагрузки
+      rm.classList.toggle('on', on);
+      rm.setAttribute('aria-label', on ? 'Убрать из избранного' : 'Вернуть в избранное');
+      rm.title = rm.getAttribute('aria-label');
+    });
+    meta.appendChild(s1); meta.appendChild(s2); meta.appendChild(rm);
+    const p = document.createElement('p'); p.className = 'bq'; p.textContent = q.q;
+    const ro = document.createElement('div'); ro.className = 'ropts';
+    q.o.forEach((t, j) => {
+      const line = document.createElement('span');
+      const num = document.createElement('b'); num.textContent = (j + 1) + '.';
+      const txt = document.createElement('span'); txt.textContent = t;
+      line.appendChild(num); line.appendChild(txt);
+      ro.appendChild(line);
+    });
+    card.appendChild(meta); card.appendChild(p); card.appendChild(ro);
+    box.appendChild(card);
+  });
+}
+
 // ---- Прохождение ----
 function startQuiz(mid, m){
+  examResetFake();
   MID = mid; mode = m;
   const mod = getMod();
   ok = 0; bad = 0; locked = false; lastReview = [];
@@ -1153,6 +1533,7 @@ function renderQ(){
   const isExam = (mode === 'exam');
   $('qNum').textContent = 'Вопрос ' + (idx+1) + ' из ' + queue.length;
   $('qCode').textContent = 'Код ' + q.code;
+  favStarState($('btnFavQ'), quizFavOn(q.n));
   $('qText').textContent = q.q;
   $('chipOk').hidden = isExam; $('chipBad').hidden = isExam; $('chipTime').hidden = !isExam;
   $('btnFinish').hidden = !isExam;
@@ -1305,6 +1686,7 @@ function buildReview(){
     const s1 = document.createElement('span'); s1.textContent = 'Вопрос ' + q.n;
     const s2 = document.createElement('span'); s2.textContent = 'Код ' + q.code;
     meta.appendChild(s1); meta.appendChild(s2);
+    div.appendChild(makeFavStar(q.n));
     if(item.wrong && item.pickI === null){
       const s3 = document.createElement('span'); s3.className = 'noans'; s3.textContent = 'Ответ не дан';
       meta.appendChild(s3);
@@ -1327,18 +1709,80 @@ function buildReview(){
 }
 
 // ---- История экзаменов модуля ----
+// История: по умолчанию список СВЁРНУТ — показываем 5 ПОСЛЕДНИХ экзаменов
+// (записи хранятся newest-first, поэтому берём срез с начала), «Показать все» раскрывает весь список.
+// Фильтры всегда применяются ко ВСЕЙ истории, даже когда список свёрнут:
+// свёрнутый список показывает 5 последних ПОДХОДЯЩИХ записей.
+// Фильтр «Избранное» показывает только экзамены с fav_ex = 1 и НЕ меняет состояние списка (свёрнут/развёрнут).
+// Фильтр по оценке — единственный одновременно (радио): выбор новой оценки снимает прежнюю,
+// единственная комбинация — оценка вместе с «Избранное» (по «И»). При выборе оценки список сворачивается.
+// Звезда экзамена меняет только сам экзамен: вопросы внутри него избранными не становятся.
+const HIST_LIMIT = 5;
+let histExpanded = false;
+let histFavOnly = false;
+let histGrades = new Set();
+function histGrade(it){
+  const pct = Math.round(it.correct / it.total * 100);
+  return it.grade != null ? it.grade : gradeOf(pct, getMod());
+}
+function toggleFavEx(i){
+  const h = loadJSON(histKey(MID));
+  if(h && Array.isArray(h.items) && h.items[i]){
+    h.items[i].fav_ex = h.items[i].fav_ex ? 0 : 1;
+    saveJSON(histKey(MID), h);
+    renderHistory();
+  }
+}
+function favChip(n){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'bank-chip' + (histFavOnly ? ' active' : '') + ' chip-fav';
+  b.textContent = 'Избранное · ' + n;
+  b.addEventListener('click', () => { histFavOnly = !histFavOnly; renderHistory(); });
+  return b;
+}
+function gradeChip(g){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'bank-chip' + (histGrades.has(g) ? ' active' : '');
+  b.textContent = g;
+  b.addEventListener('click', () => {
+    if(histGrades.has(g)){ histGrades.clear(); }
+    else { histGrades.clear(); histGrades.add(g); histExpanded = false; }
+    renderHistory();
+  });
+  return b;
+}
 function renderHistory(){
   const items = loadHist(MID);
-  const wrap = $('histWrap'), list = $('histList');
+  const wrap = $('histWrap'), list = $('histList'), btnAll = $('btnHistAll'), f = $('histFilters');
   wrap.hidden = !items.length;
   list.innerHTML = '';
-  items.forEach((it, i) => {
+  if(f){
+    f.hidden = !items.length;
+    f.innerHTML = '';
+    const favN = items.filter(it => it.fav_ex).length;
+    f.appendChild(favChip(favN));
+    [5, 4, 3, 2].forEach(g => f.appendChild(gradeChip(g)));
+  }
+  const filtered = [];
+  items.forEach((it, oi) => {
+    if(histFavOnly && !it.fav_ex) return;
+    if(histGrades.size && !histGrades.has(histGrade(it))) return;
+    filtered.push({ it: it, oi: oi });
+  });
+  if(btnAll){
+    btnAll.hidden = filtered.length <= HIST_LIMIT;
+    btnAll.textContent = histExpanded ? 'Свернуть' : 'Показать все';
+  }
+  const shown = histExpanded ? filtered : filtered.slice(0, HIST_LIMIT);
+  shown.forEach(({ it: it, oi: oi }) => {
     const pct = Math.round(it.correct / it.total * 100);
     const div = document.createElement('div'); div.className = 'hist-item';
     const main = document.createElement('div'); main.className = 'hi-main';
     const d1 = document.createElement('div'); d1.className = 'hi-date'; d1.textContent = fmtDT(it.t);
     const d2 = document.createElement('div'); d2.className = 'hi-meta';
-    const m0 = document.createElement('span'); m0.className = 'hi-no'; m0.textContent = 'Экзамен № ' + (items.length - i);
+    const m0 = document.createElement('span'); m0.className = 'hi-no'; m0.textContent = 'Экзамен № ' + (items.length - oi);
     const m1 = document.createElement('span'); m1.textContent = 'Время прохождения: ' + fmtDur(it.dur);
     const m2 = document.createElement('span'); m2.textContent = 'Результат: ' + it.correct + ' из ' + it.total + ' (' + pct + '%)';
     const m3 = document.createElement('span'); m3.textContent = 'Оценка: ' + (it.grade != null ? it.grade : gradeOf(pct, getMod()));
@@ -1348,11 +1792,30 @@ function renderHistory(){
     rb.type = 'button'; rb.className = 'btn hist-rev';
     rb.setAttribute('aria-label', 'Разбор вопросов этого экзамена');
     rb.innerHTML = '<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2l7 12.5H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="12.6" r=".9" fill="currentColor"/></svg><span>Разбор</span>';
-    rb.addEventListener('click', () => goHist(items.length - i));
-    div.appendChild(main); div.appendChild(rb);
+    rb.addEventListener('click', () => goHist(items.length - oi));
+    const fb = document.createElement('button');
+    fb.type = 'button'; fb.className = 'hist-fav' + (it.fav_ex ? ' on' : '');
+    fb.title = it.fav_ex ? 'Убрать из избранного' : 'Добавить в избранное';
+    fb.setAttribute('aria-label', it.fav_ex ? 'Убрать экзамен из избранного' : 'Добавить экзамен в избранное');
+    fb.setAttribute('aria-pressed', it.fav_ex ? 'true' : 'false');
+    fb.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    fb.addEventListener('click', () => toggleFavEx(oi));
+    div.appendChild(main); div.appendChild(rb); div.appendChild(fb);
     list.appendChild(div);
   });
+  if(!list.children.length){
+    const p = document.createElement('p');
+    p.className = 'hist-empty';
+    p.textContent = (histFavOnly && !items.some(it => it.fav_ex)) ? 'Избранных экзаменов пока нет'
+      : (histGrades.size ? 'Экзаменов с выбранной оценкой нет' : 'Избранных экзаменов пока нет');
+    list.appendChild(p);
+  }
 }
+
+$('btnHistAll').addEventListener('click', () => {
+  histExpanded = !histExpanded;
+  renderHistory();
+});
 
 function goHist(no){
   const h = '#/m/' + MID + '/history/' + no;
@@ -1379,6 +1842,9 @@ function openHistReview(i){
 
 // ---- Банк заданий: все вопросы модуля по статусам ----
 let bankSel = new Set();
+// Фильтр «Избранное» — отдельный переключатель: включён — только избранные,
+// выключен — все вопросы банка (статусные фильтры при этом работают как раньше).
+let bankFavOnly = false;
 function bankChip(key, label, n){
   const b = document.createElement('button');
   b.type = 'button';
@@ -1396,6 +1862,7 @@ function bankCard(q, st, pick){
   const s1 = document.createElement('span'); s1.textContent = 'Вопрос ' + q.n;
   const s2 = document.createElement('span'); s2.textContent = 'Код ' + q.code;
   meta.appendChild(s1); meta.appendChild(s2);
+  card.appendChild(makeFavStar(q.n));
   if(st === 0 && (pick === undefined || pick === null)){
     const s3 = document.createElement('span'); s3.className = 'noans'; s3.textContent = 'Ответ не дан';
     meta.appendChild(s3);
@@ -1440,10 +1907,12 @@ function renderBank(){
     // Прогрессбар: серый — нерешённые, зелёный — верные, красный — неверные.
   // Пока не выбрана ни одна категория, вся полоса притушена. Клик по сегменту
   // переключает его категорию (как чипы), можно выбрать несколько сразу.
-  // Когда выбраны все три — список плоский по номеру, над списком заголовок «Все вопросы · N».
+  // Пока не выбрана ни одна категория, вся полоса притушена. Клик по сегменту
+  // переключает его категорию (как чипы), можно выбрать несколько сразу.
+  // Список при любой сортировке плоский и хронологический (по номеру вопроса):
+  // выбранная категория только фильтрует, разделения на решённые/нерешённые нет.
   const pb = $('bankPb'); pb.innerHTML = '';
   const total = mod.DATA.length;
-  const all = bankSel.size === 3;
   const segDefs = [['none', groups.none.length], ['ok', groups.ok.length], ['bad', groups.bad.length]];
   const visSum = segDefs.reduce((s, d) => s + d[1], 0);
   segDefs.forEach(d => {
@@ -1467,58 +1936,35 @@ function renderBank(){
   f.appendChild(bankChip('none', 'Нерешённые', groups.none.length));
   f.appendChild(bankChip('ok', 'Верно', groups.ok.length));
   f.appendChild(bankChip('bad', 'Неверно', groups.bad.length));
+  const favs = loadFav(MID);
+  const favChip = document.createElement('button');
+  favChip.type = 'button';
+  favChip.className = 'bank-chip chip-fav' + (bankFavOnly ? ' active' : '');
+  favChip.textContent = 'Избранное · ' + favs.size;
+  favChip.addEventListener('click', () => { bankFavOnly = !bankFavOnly; renderBank(); });
+  f.appendChild(favChip);
   const wrap = $('bankGroups'); wrap.innerHTML = '';
-  let shown = 0;
-  if(!all){
-    [
-      ['none', 'Нерешённые', 'Ни разу не встречался в «Экзамене» и «Все вопросы».'],
-      ['ok', 'Верно', 'Начните решать задания и вопросы попадут сюда автоматически'],
-      ['bad', 'Неверно', 'Начните решать задания и вопросы попадут сюда автоматически']
-    ].filter(def => bankSel.size === 0 || bankSel.has(def[0])).forEach(def => {
-      const key = def[0], qs = groups[key];
-      const g = document.createElement('section');
-      g.className = 'bank-group g-' + key;
-      const h = document.createElement('h2');
-      h.textContent = def[1] + ' · ' + qs.length;
-      g.appendChild(h);
-      if(!qs.length){
-        const p = document.createElement('p'); p.className = 'bank-empty'; p.textContent = def[2];
-        g.appendChild(p);
-      } else {
-        const list = document.createElement('div'); list.className = 'bank-list';
-        qs.forEach(q => list.appendChild(bankCard(q, st.answers[q.n], st.picks ? st.picks[q.n] : undefined)));
-        g.appendChild(list);
-      }
-      wrap.appendChild(g);
-      shown++;
-    });
-    if(!shown){
-      const p = document.createElement('p'); p.className = 'bank-empty';
-      p.textContent = 'Начните решать задания и вопросы попадут сюда автоматически';
-      wrap.appendChild(p);
-    }
+  // Хронологический плоский список по номеру вопроса при любом наборе категорий.
+  // Фильтр «Избранное» работает как «И» со статусными: показываем задания,
+  // которые удовлетворяют и статусному фильтру, и условию «в избранном».
+  const flat = mod.DATA.filter(q => {
+    const v = st.answers[q.n];
+    const key = v === 1 ? 'ok' : v === 0 ? 'bad' : 'none';
+    const byStatus = bankSel.size === 0 || bankSel.has(key);
+    const byFav = !bankFavOnly || favs.has(q.n);
+    return byStatus && byFav;
+  });
+  const g = document.createElement('section'); g.className = 'bank-group';
+  if(!flat.length){
+    const p = document.createElement('p'); p.className = 'bank-empty';
+    p.textContent = (bankFavOnly && bankSel.size === 0) ? 'Избранных заданий пока нет' : 'Под текущими фильтрами ничего не найдено';
+    g.appendChild(p);
   } else {
-    // Разделения нет: все (или отфильтрованные) вопросы одним списком по номеру вопроса.
-    // Заголовок «Все вопросы · N» оформлен как заголовки групп, но цветом оформления темы.
-    const flat = mod.DATA.filter(q => {
-      const v = st.answers[q.n];
-      const key = v === 1 ? 'ok' : v === 0 ? 'bad' : 'none';
-      return bankSel.size === 0 || bankSel.has(key);
-    });
-    const g = document.createElement('section'); g.className = 'bank-group g-all';
-    const h = document.createElement('h2'); h.textContent = 'Все вопросы · ' + mod.DATA.length;
-    g.appendChild(h);
-    if(!flat.length){
-      const p = document.createElement('p'); p.className = 'bank-empty';
-      p.textContent = 'Начните решать задания и вопросы попадут сюда автоматически';
-      g.appendChild(p);
-    } else {
-      const list = document.createElement('div'); list.className = 'bank-list';
-      flat.forEach(q => list.appendChild(bankCard(q, st.answers[q.n], st.picks ? st.picks[q.n] : undefined)));
-      g.appendChild(list);
-    }
-    wrap.appendChild(g);
+    const list = document.createElement('div'); list.className = 'bank-list';
+    flat.forEach(q => list.appendChild(bankCard(q, st.answers[q.n], st.picks ? st.picks[q.n] : undefined)));
+    g.appendChild(list);
   }
+  wrap.appendChild(g);
 }
 // ---- Обработчики ----
 $('mAll').addEventListener('click', () => goQuiz('all'));
@@ -1531,7 +1977,40 @@ $('btnResetExam').addEventListener('click', () => {
   renderMenu();
 });
 $('mErr').addEventListener('click', () => goQuiz('errors'));
-$('btnBank').addEventListener('click', () => { location.hash = '#/m/' + MID + '/questions'; });
+$('btnBank').addEventListener('click', () => {
+  if(isExamActive(MID)) return menuToast('Банк заданий недоступен во время экзамена. Завершите активный экзамен');
+  location.hash = '#/m/' + MID + '/questions';
+});
+$('btnFav').addEventListener('click', () => {
+  if(isExamActive(MID)) return menuToast('Избранные задания недоступны во время экзамена. Завершите активный экзамен');
+  location.hash = '#/m/' + MID + '/favourites';
+});
+$('btnFavBack').addEventListener('click', () => { location.hash = '#/m/' + MID; });
+$('btnFavMenu').addEventListener('click', () => { location.hash = '#/m/' + MID; });
+$('btnFavReset').addEventListener('click', () => {
+  const title = (getMod() && (getMod().full || getMod().title)) || 'этого модуля';
+  if(confirm('Сбросить избранные модуля «' + title + '»?\n\nВсе вопросы будут убраны из избранного.')){
+    saveFav(MID, new Set());
+    renderFav();
+  }
+});
+$('btnFavQ').addEventListener('click', () => {
+  const q = queue[idx]; if(!q) return;
+  const btn = $('btnFavQ');
+  if(mode === 'exam'){
+    if(examFake.vis.has(q.n)){
+      examFake.vis.delete(q.n);
+      if(examFake.added.has(q.n)){ examFake.added.delete(q.n); toggleFav(MID, q.n); }
+      favStarState(btn, false);
+    } else {
+      examFake.vis.add(q.n);
+      if(!loadFav(MID).has(q.n)){ examFake.added.add(q.n); toggleFav(MID, q.n); }
+      favStarState(btn, true);
+    }
+    return;
+  }
+  favStarState(btn, toggleFav(MID, q.n));
+});
 $('btnBankBack').addEventListener('click', () => { location.hash = '#/m/' + MID; });
 $('btnBankReset').addEventListener('click', () => {
   const title = (getMod() && (getMod().full || getMod().title)) || 'этого модуля';
@@ -1576,8 +2055,19 @@ document.addEventListener('keydown', e => {
     if(btn && !btn.disabled) btn.click();
   } else if(e.key === 'Enter' && !$('btnNext').disabled){
     e.preventDefault(); next();
+  } else if(e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'а'){
+    const q = queue[idx];
+    if(q) $('btnFavQ').click();
   }
 });
+
+function bindToTop(){
+  const b = $('toTop');
+  if(!b) return;
+  b.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindToTop);
+else bindToTop();
 
 // ---- Запуск сайта: после загрузки всех файлов модулей ----
 function __start(){
@@ -1585,6 +2075,8 @@ function __start(){
   MODULES.forEach(mod => MODULE_BY_ID[mod.id] = mod);
   window.addEventListener('hashchange', route);
   route();
+  initExamToast();
+  examToastTick();
 }
 window.bootSite = function(){
   if(window.__akushBooted) return;
@@ -1604,5 +2096,15 @@ if (typeof window.__tryBoot === 'function') window.__tryBoot();
 else bootSite(); // предохранитель: первый скрипт не исполнился — стартуем как есть
 
 </script>
+<button id="toTop" type="button" aria-label="Наверх" title="Наверх">
+  <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M4 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+<div class="menu-toast" id="menuToast" role="status" aria-live="polite"></div>
+<div class="menu-toast exam-warn" id="examToast">
+  <span class="exam-toast-text"></span>
+  <button type="button" class="exam-toast-close" aria-label="Закрыть уведомление" title="Закрыть">×</button>
+</div>
 </body>
 </html>
